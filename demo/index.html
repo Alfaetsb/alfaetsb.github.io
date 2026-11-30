@@ -6755,14 +6755,16 @@ function split(a,r,sh){var U=users(r);if(!a)return;if(!U.length){sh['r:'+r]=(sh[
  var s=a<0?-1:1,x=Math.abs(a),b=Math.floor(x/U.length),rest=x-b*U.length;U.forEach(function(u,i){sh[String(u.id)]=s*(b+(i===0?rest:0))})}
 /* génération automatique (idempotente : id déterministe) */
 function sync(){var c=cfg();if(!c||!(c.base>0)||!(c.prime>0))return false;if(Math.abs((+c.pv)+(+c.pc)+(+c.pl)-100)>0.001)return false;
- var u=used(),E=elig(c),n=Math.floor((E-u)/c.base+1e-9);if(!n)return false;
- var prime=Math.round(n*c.prime),pv=Math.round(prime*c.pv/100),pc=Math.round(prime*c.pc/100),pl=prime-pv-pc,sh={};
+ var u=used(),E=elig(c),dl=E-u,n=c.tranche?Math.floor(dl/c.base+1e-9):Math.round(dl/c.base*1e4)/1e4;if(!n)return false;
+ var prime=c.tranche?Math.round(n*c.prime):Math.round(dl*c.prime/c.base);if(!c.tranche&&prime===0)return false;var pv=Math.round(prime*c.pv/100),pc=Math.round(prime*c.pc/100),pl=prime-pv-pc,sh={};
  split(pv,'Vendeur',sh);split(pc,'Comptable',sh);split(pl,'Livreur',sh);
  var last=S.pmL.slice().sort(function(a,b){return new Date(b.d)-new Date(a.d)})[0];
- var id='L'+S.pmL.length+'_'+(u+n*c.base);
+ var dE0=c.tranche?n*c.base:dl,id='L'+S.pmL.length+'_'+(u+dE0);
  if(S.pmL.some(function(x){return x.id===id}))return false;
- S.pmL.push({id:id,d:new Date().toISOString(),d0:last?last.d:c.start,k:n>0?'auto':'regul',n:n,dE:n*c.base,E:E,prime:prime,pv:pv,pc:pc,pl:pl,sh:sh,b:c.base,r:c.prime});return true}
-var _sv=save,busy=false;save=function(){var r=_sv.apply(this,arguments);if(busy)return r;try{busy=true;if(cfg()&&sync())r=_sv.apply(this,arguments)}catch(e){}finally{busy=false}return r};
+ S.pmL.push({id:id,d:new Date().toISOString(),d0:last?last.d:c.start,k:n>0?'auto':'regul',n:n,dE:dE0,E:E,prime:prime,pv:pv,pc:pc,pl:pl,sh:sh,b:c.base,r:c.prime});return true}
+function autoOn(){if(cfg()||!Array.isArray(S.pmc))return;S.pmc.push({id:1,base:10000,prime:700,pv:45,pc:30,pl:25,start:new Date().toISOString(),auto:1});hist('Module activé automatiquement — 7 % des encaissements (700 pour 10 000) répartis à chaque vente · Vendeur 45 % · Comptable 30 % · Livreur 25 %')}
+try{autoOn()}catch(e){}
+var _sv=save,busy=false;save=function(){var r=_sv.apply(this,arguments);if(busy)return r;try{busy=true;autoOn();if(cfg()&&sync())r=_sv.apply(this,arguments)}catch(e){}finally{busy=false}return r};
 function bal(uid){var g=0;S.pmL.forEach(function(x){g+=+((x.sh||{})[uid])||0});S.pmA.forEach(function(x){if(String(x.uid)===uid)g+=+x.m||0});var p=0;S.pmP.forEach(function(x){if(String(x.uid)===uid)p+=+x.m||0});return{g:g,p:p,s:g-p}}
 function tot(){var t={prime:0,pv:0,pc:0,pl:0,adj:0,paid:0};S.pmL.forEach(function(x){t.prime+=+x.prime||0;t.pv+=+x.pv||0;t.pc+=+x.pc||0;t.pl+=+x.pl||0});S.pmA.forEach(function(x){t.adj+=+x.m||0});S.pmP.forEach(function(x){t.paid+=+x.m||0});t.rest=t.prime+t.adj-t.paid;return t}
 function people(){var P=[];ROLS.forEach(function(r){users(r[0]).forEach(function(u){P.push({uid:String(u.id),nom:u.nom,role:r[0]})});var k='r:'+r[0],has=S.pmL.some(function(x){return (x.sh||{})[k]});if(has)P.push({uid:k,nom:'Non attribuée',role:r[0],orph:1})});return P}
@@ -6795,7 +6797,7 @@ window.renderPrim=function(){var t=$('t-prim');if(!t||!ME)return;ensure();if(cfg
 function myHtml(){var uid=String(ME.id),b=bal(uid),h=myRows(uid);
  return '<h2>Salaires &amp; Commissions</h2><div class="pmHero"><span>Mon solde de primes à percevoir</span><b>'+F(b.s)+'</b><div><span>Générées : '+F(b.g)+'</span><span>Payées : '+F(b.p)+'</span></div></div>'+
  '<div class="pmCard"><h3>Historique détaillé</h3>'+(h.length?h.map(rowH).join(''):'<div class="empty" style="border:0">Aucune prime pour le moment.</div>')+'</div>'}
-function myRows(uid){var R=[];S.pmL.forEach(function(x){var a=+((x.sh||{})[uid])||0;if(a)R.push({d:x.d,v:a,t:(x.k==='regul'?'Régularisation (remboursement / annulation)':'Prime — '+x.n+' tranche'+(x.n>1?'s':'')+' de '+F(x.b)),s:'Période du '+D(x.d0)+' au '+D(x.d)})});
+function myRows(uid){var R=[];S.pmL.forEach(function(x){var a=+((x.sh||{})[uid])||0;if(a)R.push({d:x.d,v:a,t:(x.k==='regul'?'Régularisation (remboursement / annulation)':'Prime — '+(Math.round(x.n*100)/100)+' tranche'+(x.n>1?'s':'')+' de '+F(x.b)),s:'Période du '+D(x.d0)+' au '+D(x.d)})});
  S.pmA.forEach(function(x){if(String(x.uid)===uid)R.push({d:x.d,v:+x.m,t:'Ajustement'+(x.note?' — '+x.note:''),s:D(x.d)})});
  S.pmP.forEach(function(x){if(String(x.uid)===uid)R.push({d:x.d,v:-x.m,t:'Paiement — '+mLab(x.mo),s:D(x.d)+' · '+x.rec,rec:x.id})});
  return R.sort(function(a,b){return new Date(b.d)-new Date(a.d)})}
@@ -6834,7 +6836,7 @@ window.pmParamsSave=function(){if(!isA())return;var c=cfg(),n={base:Math.round(+
  save();closeSheet();render()};
 /* historique complet (administrateur) */
 window.pmHist=function(){if(!isA())return;var R=[];
- S.pmL.forEach(function(x){R.push({d:x.d,t:x.k==='regul'?'↩ Régularisation : '+x.n+' tranche(s)':'✅ Prime générée : '+x.n+' tranche(s) de '+FP(x.b),s:'Encaissements cumulés '+FP(x.E)+' · Vendeur '+FP(x.pv)+' · Comptable '+FP(x.pc)+' · Livreur '+FP(x.pl),v:x.prime})});
+ S.pmL.forEach(function(x){R.push({d:x.d,t:x.k==='regul'?'↩ Régularisation : '+(Math.round(x.n*100)/100)+' tranche(s)':'✅ Prime générée : '+(Math.round(x.n*100)/100)+' tranche(s) de '+FP(x.b),s:'Encaissements cumulés '+FP(x.E)+' · Vendeur '+FP(x.pv)+' · Comptable '+FP(x.pc)+' · Livreur '+FP(x.pl),v:x.prime})});
  S.pmP.forEach(function(x){R.push({d:x.d,t:'💸 Paiement — '+x.nom,s:mLab(x.mo)+' · '+x.rec+' · par '+x.u,v:-x.m,rec:x.id})});
  S.pmA.forEach(function(x){R.push({d:x.d,t:'± Ajustement — '+x.nom,s:x.note+' · par '+x.u,v:x.m})});
  S.pmH.forEach(function(x){if(!/^Paiement prime|^Ajustement manuel/.test(x.t))R.push({d:x.d,t:'⚙ '+x.t,s:'par '+(x.u||'—'),v:null})});
@@ -8411,7 +8413,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261130021027',busy=false;
+var BUILD='20261130023555',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
