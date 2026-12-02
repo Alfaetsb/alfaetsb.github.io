@@ -7758,6 +7758,12 @@ renderBanque=window.renderBanque=function(){
  try{var el=document.getElementById('t-banque');if(!el)return;var o=el.querySelector('.bqFl');if(o)o.remove();
   var anchor=el.querySelector('.bqBan');var html=bar();
   if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else el.insertAdjacentHTML('afterbegin',html);
+  try{var A=ME&&ME.role==='Administrateur';
+   if(A||(ME&&ME.role==='Comptable')){var enc=0;(S.ventes||[]).forEach(function(v){var okS=F.shop==='all'||(F.shop==='main'?!v.bid:F.shop==='none'?false:String(v.bid)===F.shop);if(!okS)return;(v.pays||[]).forEach(function(p){if(p.coins)return;if(inPer({dd:p.d||v.d}))enc+=(+p.m||0)})});
+    var dep=(S.depots||[]).filter(function(x){return(x.st==='validee'||x.st==='demandee')&&inPer(x)&&inShop(x)&&inType(x)}).reduce(function(a,x){return a+(+x.m||0)*(RT()[x.dev||'GNF']||1)},0),reste=enc-dep;
+    var box='<div class="item" style="margin:0 0 16px"><b>💵 Encaissé → déposé en banque</b><div style="font-size:12px;color:var(--mut);margin-bottom:8px">Indicatif : paiements clients (tous modes confondus) comparés aux dépôts, pour la période et la boutique choisies.</div>'+
+     '<div class="vg"><div><small>Encaissé</small><b>'+f(Math.round(enc))+' GNF</b></div><div><small>Déposé (validé + à valider)</small><b>'+f(Math.round(dep))+' GNF</b></div><div><small>Reste à déposer</small><b style="color:'+(reste>0?'#d93025':'#1c8a4a')+'">'+f(Math.round(reste))+' GNF</b></div></div></div>';
+    var ban=el.querySelector('.bqBan');if(ban)ban.insertAdjacentHTML('afterend',box)}}catch(e){console.warn('bankcash',e)}
   if(active()){var n=el.querySelectorAll('.item.vc').length;if(!n&&!el.querySelector('.empty'))el.insertAdjacentHTML('beforeend','<div class="empty">Aucun dépôt pour ces filtres.</div>')}
  }catch(e){console.warn('bankfilter',e)}};
 /* boutique choisie à la création du dépôt */
@@ -7766,6 +7772,42 @@ var _n=newDpb;newDpb=window.newDpb=function(){var r=_n.apply(this,arguments);try
  if(n&&!document.getElementById('dp9')&&(S.boutiques||[]).length){n.insertAdjacentHTML('afterend','<label>Boutique concernée</label><select id="dp9">'+shopOpts(curB?String(curB):'main')+'</select>')}}catch(e){}return r};
 var _s=saveDpb;saveDpb=window.saveDpb=function(){var el=document.getElementById('dp9'),v=el?el.value:null,n0=S.depots.length;
  var r=_s.apply(this,arguments);try{if(v!==null&&S.depots.length>n0){S.depots[S.depots.length-1].shop=v;save()}}catch(e){}return r};
+})();
+</script>
+<script id="alfa-v169-safeguard">
+/* v169 — Copies automatiques quotidiennes (IndexedDB, 7 jours) + restauration, et suivi « encaissé → déposé en banque ».
+   N'écrit jamais dans le stockage principal : aucune modification de tes données. Désactivé dans les démos. */
+(function(){
+if(window.__DEMO_NAME)return;
+var DB='alfa-copies-'+KEY,ST='c',KEEP=7;
+function open(){return new Promise(function(ok,ko){try{var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){r.result.createObjectStore(ST)};r.onsuccess=function(){ok(r.result)};r.onerror=function(){ko(r.error)}}catch(e){ko(e)}})}
+function tx(mode,fn){return open().then(function(db){return new Promise(function(ok,ko){var t=db.transaction(ST,mode),s=t.objectStore(ST),res=fn(s);t.oncomplete=function(){db.close();ok(res&&res.result!==undefined?res.result:res)};t.onerror=function(){db.close();ko(t.error)}})})}
+function put(k,v){return tx('readwrite',function(s){s.put(v,k)})}
+function all(){return open().then(function(db){return new Promise(function(ok,ko){var s=db.transaction(ST).objectStore(ST),out=[],c=s.openCursor();c.onsuccess=function(){var x=c.result;if(x){out.push({k:x.key,v:x.value});x.continue()}else{db.close();ok(out)}};c.onerror=function(){db.close();ko(c.error)}})})}
+function del(k){return tx('readwrite',function(s){s.delete(k)})}
+function today(){return new Date().toISOString().slice(0,10)}
+function snap(tag){var k=tag||('auto-'+today());return put(k,{d:new Date().toISOString(),json:JSON.stringify(S),n:{ventes:(S.ventes||[]).length,depots:(S.depots||[]).length,produits:(S.produits||[]).length}}).then(function(){return all()}).then(function(l){var a=l.filter(function(x){return /^auto-/.test(x.k)}).sort(function(x,y){return x.k<y.k?1:-1});return Promise.all(a.slice(KEEP).map(function(x){return del(x.k)}))}).then(function(){paint()})}
+function auto(){try{if(!ME||ME.role!=='Administrateur')return;all().then(function(l){if(!l.some(function(x){return x.k==='auto-'+today()}))snap()})}catch(e){}}
+function kb(n){return n>1048576?(n/1048576).toFixed(1)+' Mo':Math.max(1,Math.round(n/1024))+' Ko'}
+function ago(iso){var d=Math.floor((Date.now()-new Date(iso))/864e5);return d<=0?'aujourd’hui':d===1?'hier':'il y a '+d+' jours'}
+function paint(){var el=document.getElementById('autoBk');if(!el)return;
+ var le=null;try{le=localStorage.getItem('alfa-lastexp')}catch(e){}
+ var old=!le||(Date.now()-new Date(le))>7*864e5;
+ all().then(function(l){var a=l.filter(function(x){return /^(auto|avant)-/.test(x.k)}).sort(function(x,y){return x.v.d<y.v.d?1:-1});
+  el.innerHTML='<h3 style="margin:16px 0 6px">Copies automatiques</h3><p style="font-size:12.5px;color:var(--mut);margin:0 0 8px">Une copie est faite chaque jour (7 jours conservés) <b>sur ce téléphone</b>. Elle protège contre une erreur de saisie, pas contre la perte du téléphone : télécharge aussi une sauvegarde régulièrement.</p>'+
+  '<div class="item" style="'+(old?'border-color:#d93025':'')+'"><b>'+(old?'⚠ ':'✅ ')+'Dernière sauvegarde téléchargée : '+(le?ago(le):'jamais')+'</b>'+(old?'<div style="font-size:12.5px;color:var(--mut)">Pense à télécharger une copie (bouton « Sauvegarde JSON » ci-dessus).</div>':'')+'</div>'+
+  (a.length?a.map(function(x){return '<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>'+(x.k.indexOf('avant-')===0?'Avant restauration':new Date(x.v.d).toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'short'}))+'</b><div style="font-size:12px;color:var(--mut)">'+x.v.n.ventes+' ventes · '+x.v.n.depots+' dépôts · '+x.v.n.produits+' produits · '+kb(x.v.json.length)+'</div></div><div style="display:flex;gap:6px"><button class="btn ghost" onclick="abkDl(\''+x.k+'\')">⬇</button><button class="btn red" onclick="abkRs(\''+x.k+'\')">Restaurer</button></div></div>'}).join(''):'<div class="empty">Pas encore de copie : la première se fait à la prochaine ouverture en Administrateur.</div>')+
+  '<button class="btn ghost" style="margin-top:8px" onclick="abkNow()">📸 Faire une copie maintenant</button>'})}
+window.abkNow=function(){snap('auto-'+today()).then(function(){alert('Copie faite.')})};
+window.abkDl=function(k){all().then(function(l){var x=l.find(function(y){return y.k===k});if(!x)return;saveFile('copie_auto_'+x.v.d.slice(0,10)+'.json',new Blob([JSON.stringify({app:'Entreprise Démo — Gestion',version:2,exportedAt:x.v.d,data:JSON.parse(x.v.json)},null,2)],{type:'application/json'}))})};
+window.abkRs=function(k){if(!ME||ME.role!=='Administrateur')return;all().then(function(l){var x=l.find(function(y){return y.k===k});if(!x)return;
+ if(!confirm('Remplacer les données actuelles par la copie du '+new Date(x.v.d).toLocaleString('fr-FR')+' ?\nUne copie de sécurité des données actuelles sera faite avant.'))return;
+ snap('avant-'+Date.now()).then(function(){S=norm(JSON.parse(x.v.json));save();alert('Copie restaurée.');go('dash')})})};
+var _eb=exportBackup;exportBackup=window.exportBackup=function(){var r=_eb.apply(this,arguments);try{localStorage.setItem('alfa-lastexp',new Date().toISOString())}catch(e){}setTimeout(paint,800);return r};
+/* panneau dans Réglages */
+function mount(){var f=document.getElementById('backupFile');if(f&&!document.getElementById('autoBk')){var p=f.parentNode;p.insertAdjacentHTML('beforeend','<div id="autoBk"></div>')}paint()}
+var _g=go;go=window.go=function(){var r=_g.apply(this,arguments);try{setTimeout(mount,150)}catch(e){}return r};
+setTimeout(function(){auto();mount()},4000);setInterval(auto,6*3600*1000);
 })();
 </script>
 <script id="alfa-v147-nav">
@@ -8549,7 +8591,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261202225326',busy=false;
+var BUILD='20261202233921',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
