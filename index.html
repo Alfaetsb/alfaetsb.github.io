@@ -504,10 +504,11 @@ var WA_GEN={t:'💬 Écrire sur WhatsApp',href:waLink('Bonjour Alfa ETS~B, j’a
 var SUG=[{t:'Livraison'},{t:'Horaires'},{t:'Adresse'},{t:'Demander un devis',act:'devis'},{t:'Types de produits',q:'quels produits'}];
 /* ---------- catalogue ---------- */
 function prods(){return (typeof P!=='undefined'&&P&&P.length)?P:[]}
-var STOP={de:1,du:1,des:1,le:1,la:1,les:1,un:1,une:1,en:1,et:1,pour:1,avec:1,vous:1,avez:1,vendez:1,vend:1,avez:1,quel:1,quels:1,quelle:1,prix:1,combien:1,cherche:1,veux:1,voudrais:1,je:1,tu:1,il:1,on:1,que:1,qui:1,est:1,ce:1,ces:1,sur:1,dans:1,au:1,aux:1,ou:1,pas:1,mon:1,ma:1,mes:1,svp:1,stp:1,bonjour:1,salut:1,inox:1,produit:1,produits:1,disponible:1,stock:1,commander:1,acheter:1,achat:1};
+var STOP={de:1,du:1,des:1,le:1,la:1,les:1,un:1,une:1,en:1,et:1,pour:1,avec:1,vous:1,avez:1,vendez:1,vend:1,avez:1,quel:1,quels:1,quelle:1,prix:1,combien:1,cherche:1,veux:1,voudrais:1,je:1,tu:1,il:1,on:1,que:1,qui:1,est:1,ce:1,ces:1,sur:1,dans:1,au:1,aux:1,ou:1,pas:1,mon:1,ma:1,mes:1,svp:1,stp:1,bonjour:1,salut:1,inox:1,produit:1,produits:1,disponible:1,stock:1,commander:1,acheter:1,achat:1,ref:1,reference:1,aets:1,et:1,en:1,plus:1,moins:1};
 function search(q){var T=N(q).split(' ').filter(function(w){return w.length>=2&&!STOP[w]}).map(function(w){return w.length>3?w.replace(/s$/,''):w});if(!T.length)return[];
- var res=[];prods().forEach(function(x){var h=' '+N(x[2])+' ',s=0;T.forEach(function(w){var re=new RegExp('(^| )'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));if(re.test(h))s+=(/^\d+$/.test(w)?1:2)});if(s>0)res.push([s,x])});
- res.sort(function(a,b){return b[0]-a[0]});var top=res.length?res[0][0]:0;return res.filter(function(r){return r[0]>=Math.max(2,top-1)}).map(function(r){return r[1]})}
+ var res=[];prods().forEach(function(x){var h=' '+N(x[2]+' '+x[3])+' ',s=0;T.forEach(function(w){var re=new RegExp('(^| )'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));if(re.test(h))s+=(/^\d+$/.test(w)?1:2)});if(s>0)res.push([s,x])});
+ var NU=T.filter(function(w){return /^\d+$/.test(w)});if(NU.length){var fl=res.filter(function(r){var h=' '+N(r[1][2]+' '+r[1][3])+' ';return NU.every(function(w){return h.indexOf(' '+w)>=0})});if(fl.length)res=fl}
+ res.sort(function(a,b){return b[0]-a[0]});var top=res.length?res[0][0]:0;var mn=T.every(function(w){return /^\d+$/.test(w)})?1:2;return res.filter(function(r){return r[0]>=Math.max(mn,top-1)}).map(function(r){return r[1]})}
 function fams(){var o={};prods().forEach(function(x){o[x[0]]=(o[x[0]]||0)+1});return o}
 function famMatch(q){var n=' '+N(q)+' ',f=fams(),hit=null;Object.keys(f).forEach(function(k){var kn=N(k).replace(/s$/,'');if(kn.length>2&&n.indexOf(' '+kn)>=0)hit=k});return hit}
 /* ---------- intentions ---------- */
@@ -532,20 +533,25 @@ var INT=[
 {k:['disponible','disponibilite','stock','en stock','reste'],a:function(){return{h:'La plupart des produits sont <b>en stock, à emporter</b>. Pour la disponibilité exacte d’une pièce, dites-moi son nom ou écrivez-nous sur WhatsApp.',c:[WA_GEN]}}},
 {k:['facebook','instagram','tiktok','reseau','suivre','photos'],a:function(){var c=[];if(CC.facebook)c.push({t:'Facebook',href:CC.facebook});if(CC.instagram)c.push({t:'Instagram',href:CC.instagram});if(CC.tiktok)c.push({t:'TikTok',href:CC.tiktok});return{h:'Retrouvez nos réalisations et nouveautés sur nos réseaux.',c:c.length?c:[WA_GEN]}}},
 {k:['produits','catalogue','vendez','proposez','avez vous','gamme','categorie','types'],a:function(){var f=fams(),ks=Object.keys(f);return{h:'Notre catalogue : '+ks.map(function(k){return '<b>'+esc(k)+'</b> ('+f[k]+')'}).join(', ')+'.<br>Dites-moi ce que vous cherchez, par exemple « coude Ø50 » ou « boule inox ».',c:[{t:'Voir le catalogue',act:'cat'}].concat(ks.slice(0,4).map(function(k){return{t:k,q:k}}))}}},
+{k:['photo','image','voir le produit','a quoi ressemble'],a:function(){return{h:'Les photos de nos produits sont dans le catalogue. Pour un produit précis ou une photo de votre projet, envoyez-nous un message : nous vous répondons sur WhatsApp.',c:[{t:'Voir le catalogue',act:'cat'},WA_GEN]}}},
 {k:['humain','parler','conseiller','quelqu un','personne','responsable'],a:function(){return{h:'Bien sûr, notre équipe vous répond sur WhatsApp.',c:[WA_GEN]}}}
 ];
 function score(n,list){var s=0;list.forEach(function(k){var kn=N(k);if(!kn)return;var re=new RegExp('(^| )'+kn.replace(/ /g,' ')+'( |s |$)');if(re.test(n))s+=kn.length>3?2:1});return s}
 function act(a){if(a==='devis'){if(typeof qOpen==='function'){close();qOpen()}else location.hash='#devis'}else if(a==='cat'){close();var e=document.getElementById('cat');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}}
 function showCat(f){try{if(typeof F!=='undefined'){F=f;PGN=0;drawCat()}}catch(e){}close();var e=document.getElementById('cat');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
+var LAST='';
+function words(q){return N(q).split(' ').filter(function(w){return w.length>=2&&!STOP[w]&&!/^\d+$/.test(w)})}
 function answer(q){var n=N(q);if(!n)return null;
+ var onlyNum=n.replace(/\b(et|en|le|la|du|de|plus|pour|dans|alors|aussi|diametre|o|mm)\b/g,' ').replace(/[ ]+/g,' ').trim();
+ if(LAST&&/^[0-9 ]+$/.test(onlyNum)&&onlyNum){q=LAST+' '+onlyNum;n=N(q)}
  /* 1) produit précis */
  var fm=famMatch(q),found=search(q),best=0,bi=null;
  INT.forEach(function(it){var s=score(n,it.k);if(s>best){best=s;bi=it}});
  var isProd=found.length&&found.length<=prods().length*.5;
  if(isProd&&(!bi||best<=2||/prix|combien|avez|vend|cherche|dispo/.test(n))){
-  var top=found.slice(0,4);
-  return{h:'J’ai trouvé ceci dans notre catalogue :<br>'+top.map(function(x){return '• <b>'+esc(x[2])+'</b> <small>'+esc(x[3]||'')+'</small>'}).join('<br>')+(found.length>4?'<br><small>… et '+(found.length-4)+' autre(s)</small>':'')+'<br><br>Touchez un produit pour recevoir son prix et sa disponibilité sur WhatsApp.',
-   c:top.map(function(x){return{t:'💬 '+x[2],href:waLink('Bonjour Alfa ETS~B, quel est le prix de : '+x[2]+' ?')}}).slice(0,3).map(function(c){c.cls='wa';return c}).concat(fm?[{t:'Voir '+fm,act:'fam:'+fm}]:[])}}
+  var w0=words(q);if(w0.length)LAST=w0.join(' ');var top=found.slice(0,5);var hasNum=/\d/.test(n);var ds=[];if(!hasNum&&found.length>3){found.forEach(function(x){var m=x[2].match(/Ø\s?(\d+(?:,\d+)?)/);if(m&&ds.indexOf(m[1])<0)ds.push(m[1])})}
+  return{h:'J’ai trouvé ceci dans notre catalogue :<br>'+top.map(function(x){return '• <b>'+esc(x[2])+'</b> <small>'+esc(x[3]||'')+'</small>'}).join('<br>')+(found.length>5?'<br><small>… et '+(found.length-5)+' autre(s)</small>':'')+'<br><br>'+(ds.length?'<b>Quel diamètre ?</b> Touchez-en un pour affiner, ou ':'')+'Touchez un produit pour recevoir son prix et sa disponibilité sur WhatsApp.',
+   c:ds.slice(0,6).map(function(d){return{t:'Ø '+d,q:w0.join(' ')+' '+d.replace(',',' ')}}).concat(top.slice(0,3).map(function(x){return{t:'💬 '+x[2],href:waLink('Bonjour Alfa ETS~B, quel est le prix de : '+x[2]+' ?'),cls:'wa'}})).concat(fm?[{t:'Voir '+fm,act:'fam:'+fm}]:[])}}
  if(bi&&best>0)return bi.a();
  if(fm){var f=fams();return{h:'Nous avons <b>'+f[fm]+' produit(s)</b> dans la catégorie <b>'+esc(fm)+'</b>.',c:[{t:'Voir '+fm,act:'fam:'+fm},WA_GEN]}}
  return{h:'Je n’ai pas bien compris votre question 🙏 Essayez avec un mot-clé (ex. « coude Ø50 », « livraison », « horaires »), ou écrivez directement à notre équipe, elle répond vite.',c:[{t:'💬 Envoyer ma question',href:waLink('Bonjour Alfa ETS~B, ma question : '+q),cls:'wa'}].concat(SUG.slice(0,3))}}
