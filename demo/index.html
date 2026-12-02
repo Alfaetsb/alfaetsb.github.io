@@ -7762,7 +7762,7 @@ renderBanque=window.renderBanque=function(){
    if(A||(ME&&ME.role==='Comptable')){var enc=0;(S.ventes||[]).forEach(function(v){var okS=F.shop==='all'||(F.shop==='main'?!v.bid:F.shop==='none'?false:String(v.bid)===F.shop);if(!okS)return;(v.pays||[]).forEach(function(p){if(p.coins)return;if(inPer({dd:p.d||v.d}))enc+=(+p.m||0)})});
     var dep=(S.depots||[]).filter(function(x){return(x.st==='validee'||x.st==='demandee')&&inPer(x)&&inShop(x)&&inType(x)}).reduce(function(a,x){return a+(+x.m||0)*(RT()[x.dev||'GNF']||1)},0),reste=enc-dep;
     var box='<div class="item" style="margin:0 0 16px"><b>💵 Encaissé → déposé en banque</b><div style="font-size:12px;color:var(--mut);margin-bottom:8px">Indicatif : paiements clients (tous modes confondus) comparés aux dépôts, pour la période et la boutique choisies.</div>'+
-     '<div class="vg"><div><small>Encaissé</small><b>'+f(Math.round(enc))+' GNF</b></div><div><small>Déposé (validé + à valider)</small><b>'+f(Math.round(dep))+' GNF</b></div><div><small>Reste à déposer</small><b style="color:'+(reste>0?'#d93025':'#1c8a4a')+'">'+f(Math.round(reste))+' GNF</b></div></div></div>';
+     '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0"><span>Encaissé</span><b>'+f(Math.round(enc))+' GNF</b></div><div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0"><span>Déposé (validé + à valider)</span><b>'+f(Math.round(dep))+' GNF</b></div><div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0 0;border-top:1px solid var(--line);margin-top:4px"><span><b>Reste à déposer</b></span><b style="color:'+(reste>0?'#d93025':'#1c8a4a')+'">'+f(Math.round(reste))+' GNF</b></div></div>';
     var ban=el.querySelector('.bqBan');if(ban)ban.insertAdjacentHTML('afterend',box)}}catch(e){console.warn('bankcash',e)}
   if(active()){var n=el.querySelectorAll('.item.vc').length;if(!n&&!el.querySelector('.empty'))el.insertAdjacentHTML('beforeend','<div class="empty">Aucun dépôt pour ces filtres.</div>')}
  }catch(e){console.warn('bankfilter',e)}};
@@ -8591,7 +8591,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261202233921',busy=false;
+var BUILD='20261202234222',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
