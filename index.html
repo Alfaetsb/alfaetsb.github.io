@@ -547,6 +547,8 @@ function answer(q){var n=N(q);if(!n)return null;
  if(LAST&&/^[0-9 ]+$/.test(onlyNum)&&onlyNum){q=LAST+' '+onlyNum;n=N(q)}
  /* 1) produit précis */
  var fm=famMatch(q),found=search(q),best=0,bi=null;
+ if(fm){var fs=N(fm).replace(/s$/,''),ow=words(q).filter(function(w){return w.replace(/s$/,'')!==fs});
+  if(!ow.length){var fam=prods().filter(function(x){return x[0]===fm}),nu=n.split(' ').filter(function(w){return /^\d+$/.test(w)}),ff=fam.filter(function(x){var h=' '+N(x[2])+' ';return nu.every(function(w){return h.indexOf(' '+w)>=0})});found=nu.length?(ff.length?ff:[]):fam}}
  INT.forEach(function(it){var s=score(n,it.k);if(s>best){best=s;bi=it}});
  var isProd=found.length&&found.length<=prods().length*.5;
  if(isProd&&(!bi||best<=2||/prix|combien|avez|vend|cherche|dispo/.test(n))){
