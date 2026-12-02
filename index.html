@@ -225,12 +225,12 @@ footer{background:#071739;color:#c9d7f3;font-size:14.5px}
 .dbar{background:#050f26;color:#dbe6fb;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden;font-weight:600;padding:6px 12px;letter-spacing:.2px}.dbar b{color:var(--gold);font-weight:800}.dbar span{opacity:.85}
 </style>
 <style id="alfa-snap">
-/* Défilement par écrans : chaque bloc s'accroche en haut de l'écran + apparition douce */
+/* Défilement libre et fluide : pas d'accroche, apparition douce seulement */
+html{scroll-snap-type:none;scroll-padding-top:101px;-webkit-overflow-scrolling:touch}
+body{overscroll-behavior-y:auto}
+.hero{min-height:calc(100svh - 109px);display:flex;flex-direction:column;justify-content:center}
 @media (prefers-reduced-motion:no-preference){
-html{scroll-snap-type:y proximity;scroll-padding-top:var(--snap-top,101px)}
-.hero,.feat,section,footer#contact,section>.w>*,.band,.step{scroll-snap-align:start}
-.hero{min-height:calc(100svh - var(--snap-top,101px) - 8px);display:flex;flex-direction:column;justify-content:center}
-.rv{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .45s ease,transform .45s ease}
 .rv.in{opacity:1;transform:none}
 }
 </style>
