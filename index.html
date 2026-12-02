@@ -572,7 +572,7 @@ var INT=[
 {k:['bonjour','salut','bonsoir','coucou','hello','salam','assalam'],a:function(){return{h:'Bonjour 👋 Je suis l’assistant d’Alfa ETS~B. Je peux vous renseigner sur nos produits, la livraison, les horaires ou votre devis.',c:SUG}}},
 {k:['merci','thanks','barka','parfait','super','ok merci'],a:function(){return{h:'Avec plaisir ! N’hésitez pas si vous avez d’autres questions. 😊',c:[WA_GEN]}}},
 {k:['au revoir','bye','a bientot','bonne journee'],a:function(){return{h:'À bientôt chez Alfa ETS~B ! 👋'}}},
-{k:['horaire','heure','ouvert','ouverture','fermer','ferme','quand'],a:function(){return{h:'Nous sommes ouverts <b>'+esc(CC.horaires||'')+'</b>.',c:[{t:'Adresse'},WA_GEN]}}},
+{k:['horaire','heure','ouvert','ouverture','fermer','ferme','quand','jour','jours','samedi','dimanche','vendredi','lundi','week end','weekend'],a:function(){return{h:'Nous sommes ouverts <b>'+esc(CC.horaires||'')+'</b> au magasin de '+esc((CC.adresse||'Conakry').split(',')[0])+'.<br>Le dimanche et les jours fériés ne figurent pas dans nos horaires : écrivez-nous pour confirmer avant de vous déplacer.',c:[{t:'Adresse'},WA_GEN]}}},
 {k:['adresse','ou etes','ou se trouve','localisation','situe','magasin','boutique','venir','itineraire','sonfonia','maps','plan'],a:function(){return{h:'Notre magasin est à <b>'+esc(CC.adresse||'Conakry')+'</b>. Les produits sont en stock, à emporter.',c:[{t:'📍 Voir sur la carte',href:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Alfa ETS~B '+(CC.adresse||''))},{t:'Horaires'}]}}},
 {k:['telephone','appeler','numero','tel','joindre','contact','contacter','email','mail','appel'],a:function(){var c=[];if(CC.tel)c.push({t:'📞 '+CC.tel,href:'tel:'+CC.tel.replace(/\s/g,'')});c.push(WA_GEN);if(CC.email)c.push({t:'✉️ Email',href:'mailto:'+CC.email});return{h:'Vous pouvez nous joindre au <b>'+esc(CC.tel||'')+'</b> ou directement sur WhatsApp, c’est le plus rapide.',c:c}}},
 {k:['whatsapp','wa','message'],a:function(){return{h:'Un message WhatsApp suffit pour connaître le prix et la disponibilité d’un produit.',c:[WA_GEN]}}},
@@ -592,7 +592,7 @@ var INT=[
 {k:['photo','image','voir le produit','a quoi ressemble'],a:function(){return{h:'Les photos de nos produits sont dans le catalogue. Pour un produit précis ou une photo de votre projet, envoyez-nous un message : nous vous répondons sur WhatsApp.',c:[{t:'Voir le catalogue',act:'cat'},WA_GEN]}}},
 {k:['humain','parler','conseiller','quelqu un','personne','responsable'],a:function(){return{h:'Bien sûr, notre équipe vous répond sur WhatsApp.',c:[WA_GEN]}}}
 ];
-function score(n,list){var s=0;list.forEach(function(k){var kn=N(k);if(!kn)return;var re=new RegExp('(^| )'+kn.replace(/ /g,' ')+'( |s |$)');if(re.test(n))s+=kn.length>3?2:1});return s}
+function score(n,list){var s=0;list.forEach(function(k){var kn=N(k);if(!kn)return;var re=new RegExp('(^| )'+kn.replace(/ /g,' ')+'s?( |$)');if(re.test(n))s+=kn.length>3?2:1});return s}
 function act(a){if(a==='devis'){if(typeof qOpen==='function'){close();qOpen()}else location.hash='#devis'}else if(a==='cat'){close();var e=document.getElementById('cat');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}}
 function showCat(f){try{if(typeof F!=='undefined'){F=f;PGN=0;drawCat()}}catch(e){}close();var e=document.getElementById('cat');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
 var LAST='';
