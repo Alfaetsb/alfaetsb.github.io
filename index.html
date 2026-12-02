@@ -224,6 +224,14 @@ footer{background:#071739;color:#c9d7f3;font-size:14.5px}
 .gal figcaption{padding:12px 16px 14px}.gal figcaption b{display:block;color:var(--navy);font-size:15.5px}.gal figcaption span{color:var(--mut);font-size:13.5px}
 .dbar{background:#050f26;color:#dbe6fb;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden;font-weight:600;padding:6px 12px;letter-spacing:.2px}.dbar b{color:var(--gold);font-weight:800}.dbar span{opacity:.85}
 </style>
+<style id="alfa-snap">
+/* Défilement par écrans : accroche douce (proximity) au début de chaque bloc */
+@media (prefers-reduced-motion:no-preference){
+html{scroll-snap-type:y proximity;scroll-padding-top:var(--snap-top,101px)}
+.hero,.feat,section,footer#contact{scroll-snap-align:start}
+.hero{min-height:calc(100svh - var(--snap-top,101px) - 8px);display:flex;flex-direction:column;justify-content:center}
+}
+</style>
 </head>
 <body>
 
