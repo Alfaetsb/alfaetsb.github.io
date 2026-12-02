@@ -225,13 +225,21 @@ footer{background:#071739;color:#c9d7f3;font-size:14.5px}
 .dbar{background:#050f26;color:#dbe6fb;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden;font-weight:600;padding:6px 12px;letter-spacing:.2px}.dbar b{color:var(--gold);font-weight:800}.dbar span{opacity:.85}
 </style>
 <style id="alfa-snap">
-/* Défilement par écrans : accroche douce (proximity) au début de chaque bloc */
+/* Défilement par écrans : chaque bloc s'accroche en haut de l'écran + apparition douce */
 @media (prefers-reduced-motion:no-preference){
 html{scroll-snap-type:y proximity;scroll-padding-top:var(--snap-top,101px)}
-.hero,.feat,section,footer#contact{scroll-snap-align:start}
+.hero,.feat,section,footer#contact,section>.w>*,.band,.step{scroll-snap-align:start}
 .hero{min-height:calc(100svh - var(--snap-top,101px) - 8px);display:flex;flex-direction:column;justify-content:center}
+.rv{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
 }
 </style>
+<script id="alfa-reveal">(function(){try{if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+var els=document.querySelectorAll('section h2,section .band,.why>*,.step,.feat,section .sub,#produits .tabs');
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+els.forEach(function(e){e.classList.add('rv');io.observe(e)});
+setTimeout(function(){document.querySelectorAll('.rv:not(.in)').forEach(function(e){var r=e.getBoundingClientRect();if(r.top<innerHeight)e.classList.add('in')})},1200)}catch(e){}})();</script>
+
 </head>
 <body>
 
