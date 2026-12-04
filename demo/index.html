@@ -7936,6 +7936,26 @@ var D=Object.getOwnPropertyDescriptor(window,'PDFLib');
 if(!D||D.get){var v0;try{Object.defineProperty(window,'PDFLib',{configurable:true,get:function(){var x=D&&D.get?D.get.call(window):v0;patch(x);return x},set:function(x){if(D&&D.set)D.set.call(window,x);else v0=x;patch(x)}})}catch(e){}}
 })();
 </script>
+<script id="alfa-v173-homescan">
+/* v173 — Icône « Scanner » sur la page d'accueil : scanne les produits un par un et les ajoute au panier d'une nouvelle vente. Ajout seulement (aucune donnée modifiée). */
+(function(){
+function can(){try{return ME&&ROLES[ME.role]&&ROLES[ME.role].indexOf('ventes')>=0}catch(e){return false}}
+function loop(){
+ scanCode(function(c){var p=findCode(c);if(!p){alert('Aucun produit ne correspond au code « '+c+' ».');return}
+  if(p.qte<=0){try{if(!confirm(p.nom+' est en rupture de stock. Ajouter quand même ?'))return setTimeout(loop,300)}catch(e){}}
+  addCart(p.id);try{toast('Ajouté : '+p.nom+' — scannez le suivant ou fermez')}catch(e){}
+  setTimeout(loop,700)},'Scanner les produits à vendre')}
+window.homeScan=function(){try{go('ventes');newSale();setTimeout(loop,250)}catch(e){console.warn('homeScan',e)}};
+function add(){try{
+ var t=document.getElementById('t-dash');if(!t||!can())return;var q=t.querySelector('.dbQ')||t.querySelector('.qa');
+ if(!q||q.querySelector('.hsBtn'))return;
+ var n=q.children.length+1,h='<button class="hsBtn" onclick="homeScan()"><i style="background:#fff3cf">📷</i>Scanner</button>',f=q.firstElementChild;
+ if(f)f.insertAdjacentHTML('afterend',h);else q.innerHTML=h;
+ q.style.gridTemplateColumns='repeat('+(n>=6?3:n)+',1fr)'
+}catch(e){console.warn('homescan',e)}}
+['renderDash','renderVhome'].forEach(function(n){var o=window[n];if(typeof o!=='function')return;window[n]=function(){var r=o.apply(this,arguments);add();return r};try{eval(n+'=window[n]')}catch(e){}});
+})();
+</script>
 <script id="alfa-v147-nav">
 /* v147 — barre du bas : pilule noire, onglet actif blanc avec libellé, bouton menu rond */
 (function(){
@@ -8717,7 +8737,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261204013941',busy=false;
+var BUILD='20261204014950',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
