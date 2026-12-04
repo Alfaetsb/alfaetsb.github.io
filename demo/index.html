@@ -7909,6 +7909,24 @@ function paint(){try{var box=document.getElementById('stockList');if(!box)return
 var _rs=renderStock;renderStock=window.renderStock=function(){var r=_rs.apply(this,arguments);paint();return r};
 })();
 </script>
+<script id="alfa-v175-pdffont">
+/* v175 — Le nom « Entreprise Démo » s'écrit en gras italique (comme le logo) dans tous les PDF. Seul le style du nom change, le reste des PDF est inchangé. */
+(function(){
+var RX=/alfa\s*ets\s*~?\s*b/i;
+function patch(L){
+ if(!L||!L.PDFPage||L.__alfaFt)return;L.__alfaFt=1;
+ var P=L.PDFPage.prototype,od=P.drawText;
+ P.drawText=function(t,o){
+  try{if(typeof t==='string'&&RX.test(t)&&o&&o.font&&this.doc){
+   var d=this.doc,f=d.__alfaBI||(d.__alfaBI=d.embedStandardFont(L.StandardFonts.HelveticaBoldOblique));
+   o=Object.assign({},o,{font:f})}}catch(e){}
+  return od.call(this,t,o)};
+}
+try{if(window.PDFLib)patch(window.PDFLib)}catch(e){}
+var D=Object.getOwnPropertyDescriptor(window,'PDFLib');
+if(!D||D.get){var v0;try{Object.defineProperty(window,'PDFLib',{configurable:true,get:function(){var x=D&&D.get?D.get.call(window):v0;patch(x);return x},set:function(x){if(D&&D.set)D.set.call(window,x);else v0=x;patch(x)}})}catch(e){}}
+})();
+</script>
 <script id="alfa-v173-homescan">
 /* v173 — Icône « Scanner » sur la page d'accueil : scanne les produits un par un et les ajoute au panier d'une nouvelle vente. Ajout seulement (aucune donnée modifiée). */
 (function(){
@@ -8710,7 +8728,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261204015500',busy=false;
+var BUILD='20261204015702',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
