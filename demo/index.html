@@ -7592,12 +7592,82 @@ window.renderBen=function(){var t=$('t-ben');if(!t||!ME)return;
  var n=new Date(),rows='';
  for(var i=0;i<6;i++){var a=new Date(n.getFullYear(),n.getMonth()-i,1),b=new Date(n.getFullYear(),n.getMonth()-i+1,1),m=calc(a,b);
   rows+='<div class="acRow" style="cursor:default"><div class="n"><b>'+MOIS[a.getMonth()]+' '+a.getFullYear()+'</b><span>Ventes : '+F(m.ca)+'</span></div><div class="v" style="color:'+(m.net>=0?'#1a9d5b':'#c62828')+'">'+F(m.net)+'<small>'+(shop==='all'?'bénéfice net':'bénéfice après dépenses')+'</small></div></div>'}
- t.innerHTML='<h2 style="margin-bottom:2px">Bénéfices</h2><p style="color:var(--mut);margin:0 0 4px;font-size:14px">Résultat net après toutes les charges</p>'+chips+hero+marges+det+act+'<div class="acCard"><h3>6 derniers mois</h3>'+rows+'</div>'};
+ t.innerHTML='<h2 style="margin-bottom:2px">Bénéfices</h2><p style="color:var(--mut);margin:0 0 4px;font-size:14px">Résultat net après toutes les charges</p>'+chips+hero+'<button class="btn gold" style="width:100%;margin:0 0 12px" onclick="benPdf()">📄 Télécharger le PDF détaillé</button>'+marges+det+act+'<div class="acCard"><h3>6 derniers mois</h3>'+rows+'</div>'};
 /* menu Plus : classer dans « Finances », en premier */
 var _mm=moreMenu;moreMenu=function(){var r=_mm.apply(this,arguments);try{var body=$('sheetBody'),btn=[].slice.call(body.querySelectorAll('button.mnR')).find(function(b){var x=b.querySelector('.mnT b');return x&&/^\s*bénéfices\s*$/i.test(x.textContent)});
  if(btn){var T=btn.querySelector('.mnT');if(T&&!T.querySelector('span'))T.insertAdjacentHTML('beforeend','<span>Résultat net après toutes les charges</span>');
   var fin=[].slice.call(body.querySelectorAll('.mnG')).find(function(g){return /^Finances/.test(g.textContent)});
   if(fin&&fin.nextElementSibling){var oldC=btn.parentNode,ic=btn.querySelector('.mnI');if(ic)ic.style.background='#e3f6ea';fin.nextElementSibling.insertBefore(btn,fin.nextElementSibling.firstChild);if(oldC&&oldC!==fin.nextElementSibling&&!oldC.children.length){var g=oldC.previousElementSibling;oldC.remove();if(g&&g.classList.contains('mnG'))g.remove()}}}}catch(e){}return r};
+
+/* ---- PDF détaillé ---- */
+var LIBS=['pdf-lib.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
+function lib(){return new Promise(function(res,rej){if(window.PDFLib)return res(window.PDFLib);var i=0;(function nx(){if(i>=LIBS.length)return rej(new Error('lib'));var sc=document.createElement('script');sc.src=LIBS[i++];sc.onload=function(){window.PDFLib?res(window.PDFLib):nx()};sc.onerror=function(){sc.remove();nx()};document.head.appendChild(sc)})()})}
+var CP='€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+function Tq(t){t=String(t==null?'':t).replace(/[   ]/g,' ').replace(/−/g,'-');var o='';for(var k=0;k<t.length;k++){var c=t[k],n=c.charCodeAt(0);if((n>=32&&n<127)||(n>=160&&n<=255)||CP.indexOf(c)>=0)o+=c;else if(n>=0xD800&&n<=0xDBFF)k++}return o.replace(/\s+/g,' ').trim()}
+function N(n){n=Math.round(+n||0);var neg=n<0;n=Math.abs(n);return (neg?'-':'')+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function dfr(d){try{return new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit'})}catch(e){return ''}}
+async function build(){
+ var L=await lib(),doc=await L.PDFDocument.create(),AL=shop==='all',r=range(per),c=calc(r[0],r[1]),pt=potentielle(),mr=(c.ca-c.ben>0?c.ben/(c.ca-c.ben)*100:0);
+ var F1=await doc.embedFont(L.StandardFonts.Helvetica),FB=await doc.embedFont(L.StandardFonts.HelveticaBold),H=function(h){return L.rgb(parseInt(h.substr(1,2),16)/255,parseInt(h.substr(3,2),16)/255,parseInt(h.substr(5,2),16)/255)};
+ var NAVY=H('#0a1f4d'),GOLD=H('#f5b301'),INK=H('#0f1c3a'),MUT=H('#5b6980'),LINE=H('#e2e9f3'),SOFT=H('#f4f7fb'),WHITE=H('#ffffff'),RED=H('#c62828'),GRN=H('#12924f');
+ var W=595.28,Hh=841.89,MX=28,pg,y,LG=null,title='RAPPORT DES BÉNÉFICES',who=(ME&&ME.nom)||'';try{LG=await doc.embedPng(window.LOGO_PNG)}catch(e){}
+ var tw=function(s,z,b){return (b?FB:F1).widthOfTextAtSize(Tq(s),z)};
+ function tx(s,x,yy,o){o=o||{};var z=o.s||9,q=Tq(s),f=o.b?FB:F1;if(o.w&&f.widthOfTextAtSize(q,z)>o.w){while(q.length>1&&f.widthOfTextAtSize(q+'…',z)>o.w)q=q.slice(0,-1);q+='…'}var px=o.r?x-f.widthOfTextAtSize(q,z):o.c?x-f.widthOfTextAtSize(q,z)/2:x;pg.drawText(q,{x:px,y:yy,size:z,font:f,color:o.col||INK})}
+ var per2=NAMES[per]+(AL?'':' · '+shopName());
+ function np(first){pg=doc.addPage([W,Hh]);if(first){pg.drawRectangle({x:0,y:Hh-98,width:W,height:98,color:NAVY});pg.drawRectangle({x:0,y:Hh-102,width:W,height:4,color:GOLD});var lx=MX;if(LG){pg.drawImage(LG,{x:MX,y:Hh-84,width:62,height:62});lx=MX+74}
+  tx(S.nom||'Entreprise Démo',lx,Hh-44,{s:20,b:1,col:WHITE});tx('Inox • Aluminium • Accessoires — Ville, Pays',lx,Hh-61,{s:9,col:H('#c9d7f3')});
+  tx(title,W-MX,Hh-42,{s:15,b:1,col:GOLD,r:1});[per2,'Édité le '+new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+(who?' · par '+who:'')].forEach(function(t,i){tx(t,W-MX,Hh-58-i*13,{s:9,col:i?H('#c9d7f3'):WHITE,b:!i,r:1})});y=Hh-122}
+  else{y=Hh-36;tx(title+' — suite',MX,y,{s:9,b:1,col:MUT});y-=16}}
+ function sec(t){if(y<110)np(false);y-=6;tx(t.toUpperCase(),MX,y,{s:9.5,b:1,col:H('#145bd7')});y-=5;pg.drawLine({start:{x:MX,y:y},end:{x:W-MX,y:y},thickness:.8,color:H('#145bd7')});y-=14}
+ function table(cols,rows,tot){ /* cols: [label,width,align(0 g/1 d/2 c)] ; dernière largeur 0 = reste */
+  var used=cols.reduce(function(a,k){return a+k[1]},0),flex=cols.filter(function(k){return !k[1]})[0];if(flex)flex[1]=W-2*MX-used;var xs=[],cx=MX;cols.forEach(function(k){xs.push(cx);cx+=k[1]});var TW=cx-MX;
+  function head(){pg.drawRectangle({x:MX,y:y-12,width:TW,height:17,color:NAVY});cols.forEach(function(k,i){tx(k[0],k[2]===1?xs[i]+k[1]-4:k[2]===2?xs[i]+k[1]/2:xs[i]+4,y-6,{s:7.5,b:1,col:WHITE,r:k[2]===1,c:k[2]===2})});y-=17}
+  if(!rows.length){tx('Aucune ligne sur cette période.',MX+4,y-4,{s:8.5,col:MUT});y-=18;return}
+  if(y<90)np(false);head();
+  rows.forEach(function(rw,i){if(y<60){np(false);head()}if(i%2)pg.drawRectangle({x:MX,y:y-12,width:TW,height:16,color:SOFT});
+   cols.forEach(function(k,j){var v=rw[j],col=INK;if(v&&typeof v==='object'){col=v.c;v=v.t}tx(v,k[2]===1?xs[j]+k[1]-4:k[2]===2?xs[j]+k[1]/2:xs[j]+4,y-6,{s:7.8,col:col,r:k[2]===1,c:k[2]===2,w:k[1]-7,b:j===0&&false})});y-=16});
+  if(tot){if(y<60)np(false);pg.drawRectangle({x:MX,y:y-12,width:TW,height:17,color:H('#e8eef8')});cols.forEach(function(k,j){var v=tot[j];if(v==null||v==='')return;var col=INK;if(v&&typeof v==='object'){col=v.c;v=v.t}tx(v,k[2]===1?xs[j]+k[1]-4:xs[j]+4,y-6,{s:8,b:1,col:col,r:k[2]===1,w:k[1]-6})});y-=20}else y-=8}
+ np(true);
+ /* cartes de synthèse */
+ var bw=(W-2*MX-30)/4,B=[['Ventes (CA)',N(c.ca)+' GNF',INK],['Bénéfice des ventes',N(c.ben)+' GNF',c.ben>=0?GRN:RED],['Charges',N(c.dep+c.sal+c.com+c.coin)+' GNF',RED],['Bénéfice net',N(c.net)+' GNF',c.net>=0?GRN:RED]];
+ B.forEach(function(b,i){var bx=MX+i*(bw+10);pg.drawRectangle({x:bx,y:y-44,width:bw,height:48,color:SOFT,borderColor:LINE,borderWidth:.8});tx(b[0],bx+9,y-13,{s:7.8,col:MUT,w:bw-14});tx(b[1],bx+9,y-32,{s:11.5,b:1,col:b[2],w:bw-14})});y-=62;
+ /* détail du calcul */
+ sec('Détail du calcul');
+ var D=[['Bénéfice des ventes (prix de vente - coût)',c.ben,0]],ng=[['Dettes clients non payées (mises de côté)',c.dnp]];
+ var cal=[['Bénéfice des ventes',c.ben,1],['- Dettes clients non payées',-c.dnp,1]];
+ if(AL)cal.push(['- Dépenses',-c.dep,1],['- Salaires',-c.sal,1],['- Primes et commissions',-c.com,1],['- Valeur des coins utilisés',-c.coin,1]);else cal.push(['- Dépenses de cette boutique',-c.dep,1]);
+ table([['Libellé',0,0],['Montant (GNF)',130,1]],cal.map(function(x){return [x[0],{t:N(x[1]),c:x[1]<0?RED:INK}]}),[{t:AL?'BÉNÉFICE NET':'BÉNÉFICE APRÈS DÉPENSES',c:INK},{t:N(c.net),c:c.net>=0?GRN:RED}]);
+ tx('Seul l’argent déjà encaissé compte : le bénéfice des dettes non payées reviendra quand elles seront payées.',MX,y+2,{s:7.8,col:MUT});y-=14;
+ sec('Marges');
+ table([['Indicateur',0,0],['Valeur',130,1]],[['Marge potentielle (stock actuel, au prix de vente)',N(pt.mp)+' GNF'],['Marge potentielle sur le coût',pct(pt.co>0?pt.mp/pt.co*100:0)],['Marge réalisée sur le coût des ventes',pct(mr)],['Valeur du stock au coût',N(pt.co)+' GNF']]);
+ /* ventes détaillées */
+ var ok=function(d){var x=new Date(d);return (!r[0]||x>=r[0])&&(!r[1]||x<r[1])},sb=shop==='main'?'':shop;
+ var V=VD().filter(function(v){return ok(v.d)&&(AL||(v.bid||'')===sb)}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
+ sec('Ventes détaillées ('+V.length+' ligne'+(V.length>1?'s':'')+')');
+ var sT=0,sB=0,sD=0;
+ var vr=V.map(function(v){var t=v.q*v.pu,b=v.q*(v.pu-(+v.cr||0)),d=dnp(v);sT+=t;sB+=b;sD+=d;return [dfr(v.d),v.client||'Comptoir',v.nom,{t:String(v.q),c:INK},N(v.pu),N(t),{t:N(b),c:b<0?RED:GRN},d>0?{t:N(d),c:RED}:'—']});
+ table([['Date',44,0],['Client',92,0],['Produit',0,0],['Qté',34,1],['P.U.',50,1],['Total',62,1],['Bénéfice',60,1],['Non payé',54,1]],vr,V.length?[{t:'TOTAL',c:INK},'','','','',{t:N(sT),c:INK},{t:N(sB),c:sB<0?RED:GRN},{t:N(sD),c:sD>0?RED:INK}]:null);
+ /* dépenses */
+ var DE=S.depenses.filter(function(x){return ok(x.d)&&(AL||String(x.bid||'')===(shop==='main'?'main':String(shop)))}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
+ sec('Dépenses détaillées ('+DE.length+')');
+ var dT=0;table([['Date',44,0],['Catégorie',92,0],['Libellé',0,0],['Devise',40,2],['Montant (GNF)',80,1]],DE.map(function(x){var g=depGnf([x]);dT+=g;return [dfr(x.d),x.cat||'',x.nom||x.note||'',x.dev||'GNF',N(g)]}),DE.length?[{t:'TOTAL',c:INK},'','','',{t:N(dT),c:RED}]:null);
+ if(AL){
+  var SW=(S.pmW||[]).filter(function(x){return ok(x.d)}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
+  sec('Salaires versés ('+SW.length+')');var sw2=0;table([['Date',44,0],['Employé',0,0],['Rôle',90,0],['Mois',60,0],['Salaire',66,1]],SW.map(function(x){sw2+=+x.sal||0;return [dfr(x.d),x.nom||'',x.role||'',x.mois||'',N(x.sal)]}),SW.length?[{t:'TOTAL',c:INK},'','','',{t:N(sw2),c:RED}]:null);
+  var PR=(S.pmP||[]).filter(function(x){return ok(x.d)}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
+  sec('Primes et commissions ('+PR.length+')');var pr2=0;table([['Date',44,0],['Bénéficiaire',0,0],['Rôle',90,0],['Note',120,0],['Montant',66,1]],PR.map(function(x){pr2+=+x.m||0;return [dfr(x.d),x.nom||'',x.role||'',x.note||'',N(x.m)]}),PR.length?[{t:'TOTAL',c:INK},'','','',{t:N(pr2),c:RED}]:null);
+  var CU=[];(S.clients||[]).forEach(function(cl){(cl.usage||[]).forEach(function(u){if(ok(u.d))CU.push([u.d,cl.nom,(u.v!=null?+u.v:(+u.m||0)*(+S.coinVal||0))||0,u.m])})});CU.sort(function(a,b){return new Date(a[0])-new Date(b[0])});
+  sec('Coins utilisés ('+CU.length+')');var cu2=0;table([['Date',44,0],['Client',0,0],['Coins',70,1],['Valeur (GNF)',90,1]],CU.map(function(x){cu2+=x[2];return [dfr(x[0]),x[1],String(x[3]||''),N(x[2])]}),CU.length?[{t:'TOTAL',c:INK},'','',{t:N(cu2),c:RED}]:null)}
+ /* 6 mois */
+ sec('6 derniers mois');var n=new Date(),M=[];
+ for(var i=0;i<6;i++){var a=new Date(n.getFullYear(),n.getMonth()-i,1),b=new Date(n.getFullYear(),n.getMonth()-i+1,1),m=calc(a,b);M.push([MOIS[a.getMonth()]+' '+a.getFullYear(),N(m.ca),N(m.ben),{t:N(m.dep+m.sal+m.com+m.coin+m.dnp),c:RED},{t:N(m.net),c:m.net>=0?GRN:RED}])}
+ table([['Mois',0,0],['Ventes',90,1],['Bén. ventes',90,1],['Charges + dettes',100,1],['Bénéfice net',90,1]],M);
+ /* pied de page */
+ var PG=doc.getPages();PG.forEach(function(p,k){pg=p;p.drawLine({start:{x:MX,y:36},end:{x:W-MX,y:36},thickness:.6,color:LINE});tx((S.nom||'Entreprise Démo')+' · Bénéfices · '+per2,MX,24,{s:7.5,col:MUT});tx('Page '+(k+1)+'/'+PG.length,W-MX,24,{s:7.5,col:MUT,r:1})});
+ doc.setTitle(Tq('Bénéfices - '+per2));
+ return {bytes:await doc.save(),name:'Benefices_'+Tq(per2).replace(/[^\w]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.pdf'}}
+window.benPdf=function(){if(!isA())return;openSheet('<div style="text-align:center;padding:30px 10px"><div style="font-size:42px">⏳</div><b>Préparation du PDF des bénéfices…</b></div>');
+ build().then(function(r){closeSheet();pdfOut(r.name,new Blob([r.bytes],{type:'application/pdf'}))}).catch(function(e){closeSheet();alert(e&&e.message==='lib'?'Impossible de charger le module PDF. Vérifiez la connexion internet.':'Erreur : '+(e&&e.message||e))})};
 })();
 </script>
 <script id="alfa-v164-depbid">
@@ -8754,7 +8824,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261204020153',busy=false;
+var BUILD='20261204020402',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
