@@ -7408,7 +7408,7 @@ function rcfg(){var c=(S.actR||[])[0];return c&&+c.base>0&&+c.pool>0?c:null}
 function caSince(start){var st=new Date(start);return Math.round(VD().reduce(function(a,v){return new Date(v.d)>=st?a+v.q*v.pu:a},0))}
 function coinsSince(st){var t=0;(S.clients||[]).forEach(function(c){(c.usage||[]).forEach(function(u){if(new Date(u.d)>=st)t+=(u.v!=null?+u.v:(+u.m||0)*(+S.coinVal||0))||0})});return t}
 function dn(v){var t=v.q*v.pu;if(!(t>0))return 0;var d=due(v);return d>0?v.q*(v.pu-(+v.cr||0))*Math.min(1,d/t):0}
-function benSince(start){var st=new Date(start),b=VD().reduce(function(a,v){return new Date(v.d)>=st?a+v.q*(v.pu-(+v.cr||0)):a},0),d=depGnf(S.depenses.filter(function(x){return new Date(x.d)>=st})),sal=(S.pmW||[]).reduce(function(a,x){return new Date(x.d)>=st?a+(+x.sal||0):a},0),com=(S.pmP||[]).reduce(function(a,x){return new Date(x.d)>=st?a+(+x.m||0):a},0);var nd=VD().reduce(function(a,v){return new Date(v.d)>=st?a+dn(v):a},0);return Math.round(b-nd-d-sal-com-coinsSince(st))}
+function benSince(start){var st=new Date(start),b=VD().reduce(function(a,v){return new Date(v.d)>=st?a+v.q*(v.pu-(+v.cr||0)):a},0),d=depGnf(S.depenses.filter(function(x){return new Date(x.d)>=st})),sal=(S.pmW||[]).reduce(function(a,x){return new Date(x.d)>=st?a+(+x.sal||0):a},0),com=(S.pmP||[]).reduce(function(a,x){return new Date(x.d)>=st?a+(+x.m||0):a},0);var nd=VD().reduce(function(a,v){return new Date(v.d)>=st?a+dn(v):a},0);var pr=function(x){return new Date(x)>=st},fee=window.__feeSum?window.__feeSum(pr):0,inv=window.__invLoss?window.__invLoss(pr):0;return Math.round(b-nd-d-sal-com-coinsSince(st)-fee-inv)}
 function rBase(c){return c.mode==='ben'?Math.max(0,benSince(c.start)):c.mode==='ca'?caSince(c.start):elig(c.start)}
 function rTxt(c){return c.mode==='ben'?'de bénéfice net (après dépenses, salaires, commissions, coins et dettes non payées)':c.mode==='ca'?'de ventes':'encaissés'}
 function rLab(c){return c.mode==='ben'?'bénéfice net':c.mode==='ca'?'ventes':'encaissements'}
@@ -7422,7 +7422,7 @@ function bal(id){id=String(id);var a=byId(id),g=(a?ruleG(a):0)+(poolShares()[id]
 function totParts(){return S.act.reduce(function(a,x){return a+(x.actif===false?0:+x.pct||0)},0)}
 function totApport(){return S.act.reduce(function(a,x){return a+(+x.apport||0)},0)}
 function tot(){var g=0,p=0;S.actD.forEach(function(x){g+=+x.tot||0});S.act.forEach(function(a){g+=ruleG(a)});g+=poolSum();S.actP.forEach(function(x){p+=+x.m||0});return{g:g,p:p,s:g-p}}
-function avail(){var mk=monthKey(new Date()),sum=function(L,f,m){return (L||[]).reduce(function(a,x){return a+(m&&monthKey(x.d)!==mk?0:f(x))},0)},one=function(m){var ben=sum(VD(),function(v){return v.q*(v.pu-(+v.cr||0))},m),dep=m?depGnf(S.depenses.filter(function(x){return monthKey(x.d)===mk})):depTotal(),sal=sum(S.pmW,function(x){return +x.sal||0},m),com=sum(S.pmP,function(x){return +x.m||0},m),dnp=sum(VD(),dn,m),coin=0;(S.clients||[]).forEach(function(c){(c.usage||[]).forEach(function(u){if(!m||monthKey(u.d)===mk)coin+=(u.v!=null?+u.v:(+u.m||0)*(+S.coinVal||0))||0})});return{ben:ben,dnp:dnp,dep:dep,sal:sal,com:com,coin:coin,net:ben-dnp-dep-sal-com-coin}},T=one(false),M=one(true),dist=S.actD.reduce(function(a,x){return a+(+x.tot||0)},0),rl=S.act.reduce(function(a,x){return a+ruleG(x)},0)+poolSum();return{T:T,M:M,dist:dist,rl:rl,dispo:T.net-dist-rl}}
+function avail(){var mk=monthKey(new Date()),sum=function(L,f,m){return (L||[]).reduce(function(a,x){return a+(m&&monthKey(x.d)!==mk?0:f(x))},0)},one=function(m){var ben=sum(VD(),function(v){return v.q*(v.pu-(+v.cr||0))},m),dep=m?depGnf(S.depenses.filter(function(x){return monthKey(x.d)===mk})):depTotal(),sal=sum(S.pmW,function(x){return +x.sal||0},m),com=sum(S.pmP,function(x){return +x.m||0},m),dnp=sum(VD(),dn,m),coin=0,pr=function(d){return !m||monthKey(d)===mk},fee=window.__feeSum?window.__feeSum(pr):0,inv=window.__invLoss?window.__invLoss(pr):0;(S.clients||[]).forEach(function(c){(c.usage||[]).forEach(function(u){if(!m||monthKey(u.d)===mk)coin+=(u.v!=null?+u.v:(+u.m||0)*(+S.coinVal||0))||0})});return{ben:ben,dnp:dnp,dep:dep,sal:sal,com:com,coin:coin,fee:fee,inv:inv,net:ben-dnp-dep-sal-com-coin-fee-inv}},T=one(false),M=one(true),dist=S.actD.reduce(function(a,x){return a+(+x.tot||0)},0),rl=S.act.reduce(function(a,x){return a+ruleG(x)},0)+poolSum();return{T:T,M:M,dist:dist,rl:rl,dispo:T.net-dist-rl}}
 window.__netApresCharges=function(){try{return avail().dispo}catch(e){return null}};window.__actAvail=function(){try{return avail()}catch(e){return null}};
 function col(i){return COL[i%COL.length]}
 function ini(n){return esc(String(n||'?').trim().charAt(0).toUpperCase())}
@@ -7548,15 +7548,23 @@ var per='m',shop='all';
 function F(n){n=Math.round(+n||0);var neg=n<0;n=Math.abs(n);return (neg?'− ':'')+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' GNF'}
 function isA(){return ME&&ME.role==='Administrateur'}
 function dnp(v){var t=v.q*v.pu;if(!(t>0))return 0;var d=due(v);return d>0?v.q*(v.pu-(+v.cr||0))*Math.min(1,d/t):0}
+function userShop(uid){var u=(S.users||[]).find(function(k){return String(k.id)===String(uid)});return u&&u.bid?String(u.bid):''}
+function shopOk(bid){if(shop==='all')return true;var b=bid?String(bid):'';return shop==='main'?b==='':b===String(shop)}
+window.__invLoss=function(pred,fn){var t=0;(S.invs||[]).forEach(function(x){if(!x.ok||!pred(x.d)||(fn&&!fn(x.bid)))return;(x.l||[]).forEach(function(y){var p=S.produits.find(function(k){return k.id===y.pid});t+=((+y.s||0)-(+y.c||0))*(p?cout(p):0)})});return Math.round(t)};
+window.__feeSum=function(pred,fn){var t=0;(S.cxf||[]).forEach(function(x){if(+x.fee>0&&pred(x.d)&&(!fn||fn(x.bid)))t+=+x.fee});return Math.round(t)};
 function calc(st,en){var AL=shop==='all',sb=shop==='main'?'':shop;
  var ok=function(d){var x=new Date(d);return (!st||x>=st)&&(!en||x<en)};
  var ca=0,ben=0,nd=0;VD().forEach(function(v){if(!ok(v.d)||(!AL&&(v.bid||'')!==sb))return;ca+=v.q*v.pu;ben+=v.q*(v.pu-(+v.cr||0));nd+=dnp(v)});
  var dep=depGnf(S.depenses.filter(function(x){return ok(x.d)&&(AL||String(x.bid||'')===(shop==='main'?'main':String(shop)))})),
-  sal=!AL?0:(S.pmW||[]).reduce(function(a,x){return ok(x.d)?a+(+x.sal||0):a},0),
-  com=!AL?0:(S.pmP||[]).reduce(function(a,x){return ok(x.d)?a+(+x.m||0):a},0),coin=0;
+  sal=(S.pmW||[]).reduce(function(a,x){return ok(x.d)&&shopOk(userShop(x.uid))?a+(+x.sal||0):a},0),
+  com=(S.pmP||[]).reduce(function(a,x){return ok(x.d)&&shopOk(userShop(x.uid))?a+(+x.m||0):a},0),coin=0;
  if(AL)(S.clients||[]).forEach(function(c){(c.usage||[]).forEach(function(u){if(ok(u.d))coin+=(u.v!=null?+u.v:(+u.m||0)*(+S.coinVal||0))||0})});
  var depNA=AL?0:depGnf(S.depenses.filter(function(x){return ok(x.d)&&!x.bid}));
- return{ca:ca,ben:ben,dnp:nd,dep:dep,depNA:depNA,sal:sal,com:com,coin:coin,net:ben-nd-dep-sal-com-coin}}
+ var fee=window.__feeSum(ok,shopOk),inv=window.__invLoss(ok,shopOk),fr=0,ach=0,dv=0;
+ try{VD().forEach(function(v){if(!ok(v.d)||(!AL&&(v.bid||'')!==sb))return;var p=S.produits.find(function(k){return k.id===v.pid});if(p)fr+=v.q*fuOf(p)})}catch(e){}
+ if(AL){try{(S.lots||[]).forEach(function(l){if(l.init||!ok(l.d))return;(l.lignes||[]).forEach(function(z){ach+=(+z.q||0)*(+z.pa||0)*(+S.taux||1)});(l.frais||[]).forEach(function(z){ach+=(+z.m||0)*(RT()[z.dev||'GNF']||1)})})}catch(e){}
+  (S.actD||[]).forEach(function(x){if(ok(x.d))dv+=+x.tot||0})}
+ return{ca:ca,ben:ben,dnp:nd,dep:dep,depNA:depNA,sal:sal,com:com,coin:coin,fee:fee,inv:inv,fr:Math.round(fr),ach:Math.round(ach),div:dv,net:ben-nd-dep-sal-com-coin-fee-inv}}
 function range(k){var n=new Date(),d0=new Date(n.getFullYear(),n.getMonth(),n.getDate());
  if(k==='j')return[d0,null];if(k==='s')return[new Date(d0.getTime()-6*864e5),null];if(k==='m')return[new Date(n.getFullYear(),n.getMonth(),1),null];return[null,null]}
 function qty(p,sh){var q=function(id){if(id==='main')return curB?(MQ&&MQ[p.id]!=null?+MQ[p.id]:0):(+p.qte||0);return String(curB)===String(id)?(+p.qte||0):(+((S.bst||{})[id]||{})[p.id]||0)};
@@ -7585,10 +7593,12 @@ window.renderBen=function(){var t=$('t-ben');if(!t||!ME)return;
  var row=function(l,v,neg,bold){return '<div><span>'+(neg?'− ':'')+(bold?'<b>'+l+'</b>':l)+'</span><b'+(bold?' style="color:'+(v>=0?'#1a9d5b':'var(--bad,#c62828)')+'"':'')+'>'+F(v)+'</b></div>'};
  var pt=potentielle(),mr=(c.ca-c.ben>0?c.ben/(c.ca-c.ben)*100:0);
  var marges='<div class="acG"><div class="k"><span>Marge potentielle</span><b style="color:'+(pt.mp>=0?'#1a9d5b':'#c62828')+'">'+F(pt.mp)+'</b><span>'+pct(pt.co>0?pt.mp/pt.co*100:0)+' sur le coût · stock actuel'+(pt.sans?' · '+pt.sans+' produit'+(pt.sans>1?'s':'')+' sans prix':'')+'</span></div><div class="k"><span>Marge réalisée</span><b style="color:'+(c.ben>=0?'#1a9d5b':'#c62828')+'">'+pct(mr)+'</b><span>'+F(c.ben)+' de bénéfice sur le coût des ventes · '+NAMES[per]+'</span></div></div>';
- var det='<div class="acCard"><h3>Détail</h3><div class="acPv" style="margin:0">'+row('Bénéfice des ventes',c.ben)+row('Dettes clients non payées',c.dnp,1)+(AL?row('Dépenses',c.dep,1)+row('Salaires',c.sal,1)+row('Primes et commissions',c.com,1)+row('Valeur des coins utilisés',c.coin,1)+row('Bénéfice net',c.net,0,1):row('Dépenses de cette boutique',c.dep,1)+row('Bénéfice après dépenses',c.net,0,1))+'</div>'+
-  '<p style="color:var(--mut);font-size:12.5px;margin:8px 0 0">Seul l’argent déjà encaissé compte : le bénéfice des dettes clients non payées est mis de côté et reviendra quand elles seront payées.'+(AL?'':' Seules les dépenses rattachées à cette boutique sont déduites'+(c.depNA>0?' ; '+F(c.depNA)+' de dépenses non attribuées ne sont comptées que dans « Toutes »':'')+'. Les salaires, primes et coins ne sont comptés que dans « Toutes ».')+'</p></div>';
+ var info=function(l,v){return '<div style="opacity:.72;font-size:.9em"><span>'+l+'</span><b>'+F(v)+'</b></div>'};
+ var det='<div class="acCard"><h3>Détail</h3><div class="acPv" style="margin:0">'+row('Bénéfice des ventes',c.ben)+(c.fr>0?info('dont frais d’achat déjà déduits (transport, douane…)',c.fr):'')+row('Dettes clients non payées',c.dnp,1)+row(AL?'Dépenses':'Dépenses de cette boutique',c.dep,1)+row('Salaires',c.sal,1)+row('Primes et commissions',c.com,1)+(AL?row('Valeur des coins utilisés',c.coin,1):'')+row('Frais de retrait / transfert',c.fee,1)+row('Pertes d’inventaire',c.inv,1)+row(AL?'Bénéfice net':'Bénéfice après charges',c.net,0,1)+'</div>'+
+  '<p style="color:var(--mut);font-size:12.5px;margin:8px 0 0">Toutes les sorties sont déduites : dépenses, salaires, primes, frais de retrait/transfert, coins et pertes d’inventaire (écarts ajustés). Seul l’argent déjà encaissé compte : le bénéfice des dettes clients non payées est mis de côté et reviendra quand elles seront payées.'+(AL?'':' Pour cette boutique : ses dépenses, les salaires et primes de son personnel, ses frais et ses inventaires'+(c.depNA>0?' ; '+F(c.depNA)+' de dépenses non attribuées ne sont comptées que dans « Toutes »':'')+'. Les coins ne sont comptés que dans « Toutes ».')+'</p></div>'+(AL&&(c.ach>0||c.div>0)?'<div class="acCard"><h3>Autres sorties d’argent <small style="font-weight:400;color:var(--mut)">(non déduites du bénéfice)</small></h3><div class="acPv" style="margin:0">'+(c.ach>0?row('Achats de marchandises (commandes + frais)',c.ach):'')+(c.div>0?row('Dividendes aux actionnaires',c.div):'')+'</div><p style="color:var(--mut);font-size:12.5px;margin:8px 0 0">Les achats deviennent du stock (ils se retrouvent dans le coût quand les produits sont vendus) et les dividendes sont une répartition du bénéfice : ils sortent de la caisse mais ne diminuent pas le bénéfice.</p></div>':'');
  var act='';
  if(per==='t'&&AL){var A=window.__actAvail&&window.__actAvail();if(A)act='<div class="acCard"><h3>Après les actionnaires</h3><div class="acPv" style="margin:0">'+row('Bénéfice net',A.T.net)+row('Dividendes déjà distribués',A.dist,1)+(A.rl?row('Part des actionnaires (règle)',A.rl,1):'')+row('Disponible à répartir',A.dispo,0,1)+'</div></div>'}
+ if(per!=='t'&&AL&&c.div>0)act='<div class="acCard"><h3>Après les dividendes</h3><div class="acPv" style="margin:0">'+row('Bénéfice net',c.net)+row('Dividendes décidés sur la période',c.div,1)+row('Reste après dividendes',c.net-c.div,0,1)+'</div></div>';
  var n=new Date(),rows='';
  for(var i=0;i<6;i++){var a=new Date(n.getFullYear(),n.getMonth()-i,1),b=new Date(n.getFullYear(),n.getMonth()-i+1,1),m=calc(a,b);
   rows+='<div class="acRow" style="cursor:default"><div class="n"><b>'+MOIS[a.getMonth()]+' '+a.getFullYear()+'</b><span>Ventes : '+F(m.ca)+'</span></div><div class="v" style="color:'+(m.net>=0?'#1a9d5b':'#c62828')+'">'+F(m.net)+'<small>'+(shop==='all'?'bénéfice net':'bénéfice après dépenses')+'</small></div></div>'}
@@ -7629,15 +7639,14 @@ async function build(){
   if(tot){if(y<60)np(false);pg.drawRectangle({x:MX,y:y-12,width:TW,height:17,color:H('#e8eef8')});cols.forEach(function(k,j){var v=tot[j];if(v==null||v==='')return;var col=INK;if(v&&typeof v==='object'){col=v.c;v=v.t}tx(v,k[2]===1?xs[j]+k[1]-4:xs[j]+4,y-6,{s:8,b:1,col:col,r:k[2]===1,w:k[1]-6})});y-=20}else y-=8}
  np(true);
  /* cartes de synthèse */
- var bw=(W-2*MX-30)/4,B=[['Ventes (CA)',N(c.ca)+' GNF',INK],['Bénéfice des ventes',N(c.ben)+' GNF',c.ben>=0?GRN:RED],['Charges',N(c.dep+c.sal+c.com+c.coin)+' GNF',RED],['Bénéfice net',N(c.net)+' GNF',c.net>=0?GRN:RED]];
+ var bw=(W-2*MX-30)/4,B=[['Ventes (CA)',N(c.ca)+' GNF',INK],['Bénéfice des ventes',N(c.ben)+' GNF',c.ben>=0?GRN:RED],['Sorties déduites',N(c.dep+c.sal+c.com+c.coin+c.fee+c.inv)+' GNF',RED],['Bénéfice net',N(c.net)+' GNF',c.net>=0?GRN:RED]];
  B.forEach(function(b,i){var bx=MX+i*(bw+10);pg.drawRectangle({x:bx,y:y-44,width:bw,height:48,color:SOFT,borderColor:LINE,borderWidth:.8});tx(b[0],bx+9,y-13,{s:7.8,col:MUT,w:bw-14});tx(b[1],bx+9,y-32,{s:11.5,b:1,col:b[2],w:bw-14})});y-=62;
  /* détail du calcul */
  sec('Détail du calcul');
  var D=[['Bénéfice des ventes (prix de vente - coût)',c.ben,0]],ng=[['Dettes clients non payées (mises de côté)',c.dnp]];
- var cal=[['Bénéfice des ventes',c.ben,1],['- Dettes clients non payées',-c.dnp,1]];
- if(AL)cal.push(['- Dépenses',-c.dep,1],['- Salaires',-c.sal,1],['- Primes et commissions',-c.com,1],['- Valeur des coins utilisés',-c.coin,1]);else cal.push(['- Dépenses de cette boutique',-c.dep,1]);
- table([['Libellé',0,0],['Montant (GNF)',130,1]],cal.map(function(x){return [x[0],{t:N(x[1]),c:x[1]<0?RED:INK}]}),[{t:AL?'BÉNÉFICE NET':'BÉNÉFICE APRÈS DÉPENSES',c:INK},{t:N(c.net),c:c.net>=0?GRN:RED}]);
- tx('Seul l’argent déjà encaissé compte : le bénéfice des dettes non payées reviendra quand elles seront payées.',MX,y+2,{s:7.8,col:MUT});y-=14;
+ var cal=[['Bénéfice des ventes',c.ben,1]];if(c.fr>0)cal.push(['   dont frais d’achat déjà déduits (information)',c.fr,0]);cal.push(['- Dettes clients non payées',-c.dnp,1],['- Dépenses'+(AL?'':' de cette boutique'),-c.dep,1],['- Salaires',-c.sal,1],['- Primes et commissions',-c.com,1]);if(AL)cal.push(['- Valeur des coins utilisés',-c.coin,1]);cal.push(['- Frais de retrait / transfert',-c.fee,1],['- Pertes d’inventaire (écarts ajustés)',-c.inv,1]);
+ table([['Libellé',0,0],['Montant (GNF)',130,1]],cal.map(function(x){return [x[0],{t:N(x[1]),c:x[2]&&x[1]<0?RED:(x[2]?INK:MUT)}]}),[{t:AL?'BÉNÉFICE NET':'BÉNÉFICE APRÈS DÉPENSES',c:INK},{t:N(c.net),c:c.net>=0?GRN:RED}]);
+ tx('Toutes les sorties sont déduites. Seul l’argent déjà encaissé compte : le bénéfice des dettes non payées reviendra quand elles seront payées.',MX,y-2,{s:7.8,col:MUT});y-=16;
  sec('Marges');
  table([['Indicateur',0,0],['Valeur',130,1]],[['Marge potentielle (stock actuel, au prix de vente)',N(pt.mp)+' GNF'],['Marge potentielle sur le coût',pct(pt.co>0?pt.mp/pt.co*100:0)],['Marge réalisée sur le coût des ventes',pct(mr)],['Valeur du stock au coût',N(pt.co)+' GNF']]);
  /* ventes détaillées */
@@ -7651,17 +7660,22 @@ async function build(){
  var DE=S.depenses.filter(function(x){return ok(x.d)&&(AL||String(x.bid||'')===(shop==='main'?'main':String(shop)))}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
  sec('Dépenses détaillées ('+DE.length+')');
  var dT=0;table([['Date',44,0],['Catégorie',92,0],['Libellé',0,0],['Devise',40,2],['Montant (GNF)',80,1]],DE.map(function(x){var g=depGnf([x]);dT+=g;return [dfr(x.d),x.cat||'',x.nom||x.note||'',x.dev||'GNF',N(g)]}),DE.length?[{t:'TOTAL',c:INK},'','','',{t:N(dT),c:RED}]:null);
- if(AL){
-  var SW=(S.pmW||[]).filter(function(x){return ok(x.d)}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
+ {
+  var SW=(S.pmW||[]).filter(function(x){return ok(x.d)&&shopOk(userShop(x.uid))}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
   sec('Salaires versés ('+SW.length+')');var sw2=0;table([['Date',44,0],['Employé',0,0],['Rôle',90,0],['Mois',60,0],['Salaire',66,1]],SW.map(function(x){sw2+=+x.sal||0;return [dfr(x.d),x.nom||'',x.role||'',x.mois||'',N(x.sal)]}),SW.length?[{t:'TOTAL',c:INK},'','','',{t:N(sw2),c:RED}]:null);
-  var PR=(S.pmP||[]).filter(function(x){return ok(x.d)}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
+  var PR=(S.pmP||[]).filter(function(x){return ok(x.d)&&shopOk(userShop(x.uid))}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
   sec('Primes et commissions ('+PR.length+')');var pr2=0;table([['Date',44,0],['Bénéficiaire',0,0],['Rôle',90,0],['Note',120,0],['Montant',66,1]],PR.map(function(x){pr2+=+x.m||0;return [dfr(x.d),x.nom||'',x.role||'',x.note||'',N(x.m)]}),PR.length?[{t:'TOTAL',c:INK},'','','',{t:N(pr2),c:RED}]:null);
-  var CU=[];(S.clients||[]).forEach(function(cl){(cl.usage||[]).forEach(function(u){if(ok(u.d))CU.push([u.d,cl.nom,(u.v!=null?+u.v:(+u.m||0)*(+S.coinVal||0))||0,u.m])})});CU.sort(function(a,b){return new Date(a[0])-new Date(b[0])});
+  var CU=[];if(AL)(S.clients||[]).forEach(function(cl){(cl.usage||[]).forEach(function(u){if(ok(u.d))CU.push([u.d,cl.nom,(u.v!=null?+u.v:(+u.m||0)*(+S.coinVal||0))||0,u.m])})});CU.sort(function(a,b){return new Date(a[0])-new Date(b[0])});
+  var FE=(S.cxf||[]).filter(function(x){return +x.fee>0&&ok(x.d)&&shopOk(x.bid)}).sort(function(a,b){return new Date(a.d)-new Date(b.d)});
+  sec('Frais de retrait / transfert ('+FE.length+')');var fe2=0;table([['Date',44,0],['Opération',0,0],['Frais (GNF)',90,1]],FE.map(function(x){fe2+=+x.fee||0;return [dfr(x.d),x.note||'Retrait / transfert',N(x.fee)]}),FE.length?[{t:'TOTAL',c:INK},'',{t:N(fe2),c:RED}]:null);
+  var IV=[];(S.invs||[]).forEach(function(x){if(!x.ok||!ok(x.d)||!shopOk(x.bid))return;(x.l||[]).forEach(function(y){var d=(+y.c||0)-(+y.s||0);if(!d)return;var p=S.produits.find(function(k){return k.id===y.pid}),v=-d*(p?cout(p):0);IV.push([x.d,y.nom||(p&&p.nom)||'',y.s,y.c,d,v])})});IV.sort(function(a,b){return new Date(a[0])-new Date(b[0])});
+  sec('Pertes d’inventaire ('+IV.length+' écart'+(IV.length>1?'s':'')+')');var iv2=0;table([['Date',44,0],['Produit',0,0],['Système',54,1],['Compté',54,1],['Écart',44,1],['Valeur (GNF)',80,1]],IV.map(function(z){iv2+=z[5];return [dfr(z[0]),z[1],String(z[2]),String(z[3]),{t:(z[4]>0?'+':'')+z[4],c:z[4]<0?RED:GRN},{t:N(z[5]),c:z[5]>0?RED:GRN}]}),IV.length?[{t:'TOTAL',c:INK},'','','','',{t:N(iv2),c:iv2>0?RED:GRN}]:null);
   sec('Coins utilisés ('+CU.length+')');var cu2=0;table([['Date',44,0],['Client',0,0],['Coins',70,1],['Valeur (GNF)',90,1]],CU.map(function(x){cu2+=x[2];return [dfr(x[0]),x[1],String(x[3]||''),N(x[2])]}),CU.length?[{t:'TOTAL',c:INK},'','',{t:N(cu2),c:RED}]:null)}
+ if(AL&&(c.ach>0||c.div>0)){sec('Autres sorties d’argent (non déduites du bénéfice)');table([['Sortie',0,0],['Montant (GNF)',110,1]],[['Achats de marchandises (commandes + frais) : deviennent du stock',N(c.ach)],['Dividendes décidés aux actionnaires : répartition du bénéfice',N(c.div)]],[{t:'Bénéfice net après dividendes',c:INK},{t:N(c.net-c.div),c:c.net-c.div>=0?GRN:RED}])}
  /* 6 mois */
  sec('6 derniers mois');var n=new Date(),M=[];
- for(var i=0;i<6;i++){var a=new Date(n.getFullYear(),n.getMonth()-i,1),b=new Date(n.getFullYear(),n.getMonth()-i+1,1),m=calc(a,b);M.push([MOIS[a.getMonth()]+' '+a.getFullYear(),N(m.ca),N(m.ben),{t:N(m.dep+m.sal+m.com+m.coin+m.dnp),c:RED},{t:N(m.net),c:m.net>=0?GRN:RED}])}
- table([['Mois',0,0],['Ventes',90,1],['Bén. ventes',90,1],['Charges + dettes',100,1],['Bénéfice net',90,1]],M);
+ for(var i=0;i<6;i++){var a=new Date(n.getFullYear(),n.getMonth()-i,1),b=new Date(n.getFullYear(),n.getMonth()-i+1,1),m=calc(a,b);M.push([MOIS[a.getMonth()]+' '+a.getFullYear(),N(m.ca),N(m.ben),{t:N(m.dep+m.sal+m.com+m.coin+m.fee+m.inv+m.dnp),c:RED},{t:N(m.net),c:m.net>=0?GRN:RED}])}
+ table([['Mois',0,0],['Ventes',90,1],['Bén. ventes',90,1],['Sorties + dettes',100,1],['Bénéfice net',90,1]],M);
  /* pied de page */
  var PG=doc.getPages();PG.forEach(function(p,k){pg=p;p.drawLine({start:{x:MX,y:36},end:{x:W-MX,y:36},thickness:.6,color:LINE});tx((S.nom||'Entreprise Démo')+' · Bénéfices · '+per2,MX,24,{s:7.5,col:MUT});tx('Page '+(k+1)+'/'+PG.length,W-MX,24,{s:7.5,col:MUT,r:1})});
  doc.setTitle(Tq('Bénéfices - '+per2));
@@ -8824,7 +8838,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261204020402',busy=false;
+var BUILD='20261204021632',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
