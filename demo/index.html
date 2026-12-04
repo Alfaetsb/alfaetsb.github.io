@@ -7929,6 +7929,7 @@ function readSet(){var s={};(S.mlu||[]).forEach(function(r){if(String(r.u)===uid
 function incoming(m){return String(m.de)!==uid()&&(m.t==='ann'||m.t==='grp'||(m.t==='dm'&&String(m.a)===uid()))}
 function unreadOf(t,rs){return(S.msgs||[]).filter(function(m){return incoming(m)&&inThread(m,t)&&!rs[m.id]}).length}
 function totalUnread(){if(!ME||!S.msgs)return 0;var rs=readSet();return(S.msgs||[]).filter(function(m){return incoming(m)&&!rs[m.id]}).length}
+window.__msgUnread=function(){try{return totalUnread()}catch(e){return 0}};
 function badge(){try{var n=totalUnread(),b=document.getElementById('b-more');if(b)b.classList.toggle('mgDot',n>0)}catch(e){}}
 function markRead(t){var rs=readSet(),add=[];(S.msgs||[]).forEach(function(m){if(incoming(m)&&inThread(m,t)&&!rs[m.id])add.push({id:m.id+'_'+uid(),m:m.id,u:uid(),d:new Date().toISOString()})});if(add.length){S.mlu=(S.mlu||[]).concat(add);save()}}
 function purge(){if(!isA())return;var lim=Date.now()-KEEP_DAYS*864e5,old={};(S.msgs||[]).forEach(function(m){if(new Date(m.d).getTime()<lim)old[m.id]=1});if(Object.keys(old).length){S.msgs=S.msgs.filter(function(m){return !old[m.id]});S.mlu=(S.mlu||[]).filter(function(r){return !old[r.m]});save()}}
@@ -8407,6 +8408,7 @@ function period(t){var T=sod(),n=new Date(),a,b,l,pa,pb,pl,m;
  return{l:l,a:a,b:b,pa:pa,pb:pb,pl:pl}}
 var inP=function(d,a,b){var x=new Date(d);return x>=a&&x<b};
 /* ---- agrégats ---- */
+window.__aiPeriod=period;
 function sales(a,b){var V=S.ventes.filter(function(v){return inP(v.d,a,b)}),ca=0,bn=0,bons=new Set(),pr={};
  V.forEach(function(v){ca+=v.q*v.pu;bn+=v.q*(v.pu-v.cr);bons.add(bonOf(v));var e=pr[v.nom]||(pr[v.nom]={q:0,c:0});e.q+=v.q;e.c+=v.q*v.pu});
  return{V:V,ca:ca,bn:bn,n:bons.size,top:Object.entries(pr).sort(function(x,y){return y[1].c-x[1].c})}}
@@ -8471,8 +8473,78 @@ function caisseQ(t){var P=period(t)||{l:'aujourd’hui',a:sod(),b:addD(sod(),1)}
 function fuzzy(t){var tk=t.split(/[^a-z0-9]+/).filter(function(w){return w.length>=5&&!AI_STOP.has(w)});if(!tk.length)return null;
  var r=S.produits.filter(function(p){var ws=nrm(p.nom).split(/[^a-z0-9]+/);return tk.some(function(w){return ws.some(function(x){return x.length>=4&&(x.slice(0,4)===w.slice(0,4))})})}).slice(0,4);
  return r.length?'Je n’ai pas trouvé exactement, vous cherchez peut-être :'+aiLi(r.map(function(p){return'<button class="link" style="padding:0" data-q="'+esc(p.nom)+'" onclick="aiAsk(this.dataset.q)">'+esc(p.nom)+'</button>'})):null}
+
+/* ---- v182 : nouvelles compétences ---- */
+function mStart(){var T=sod();return{a:new Date(T.getFullYear(),T.getMonth(),1),b:addD(T,1),l:'ce mois ('+MN[T.getMonth()]+')'}}
+function PP(t,def){var P=period(t);if(P)return P;return def===false?null:mStart()}
+function netOf(a,b,sel){try{return window.__benCalc?window.__benCalc(a,b,sel==null?'all':sel):null}catch(e){return null}}
+function sgn(v,t){return '<b style="color:'+(v>=0?'#12924f':'#c62828')+'">'+(t||G(v))+'</b>'}
+function vari(c,p,pl){if(!(p!=null&&p!==0))return '';var x=(c-p)/Math.abs(p)*100;return '<div style="color:var(--mut);margin-top:6px">'+(x>=0?'▲ +':'▼ ')+String(Math.round(x))+' % par rapport à '+pl+' ('+G(p)+')</div>'}
+function shopList(){var r=[{id:'',n:'Stock principal'}];(S.boutiques||[]).forEach(function(b){r.push({id:b.id,n:b.nom})});return r}
+function matchShop(t){var m=null;shopList().forEach(function(s){var n=nrm(s.n);if(n.length>=3&&t.indexOf(n)>=0)m=s});if(!m&&/principal|magasin central/.test(t))m=shopList()[0];return m}
+function fp(t){var tk=t.split(/[^a-z0-9]+/).filter(function(w){return w.length>=3&&!AI_STOP.has(w)});if(!tk.length)return null;
+ var sc=S.produits.map(function(p){var n=nrm(p.nom),m=tk.filter(function(w){return n.indexOf(w)>=0});return{p:p,s:m.length,L:m.reduce(function(x,w){return Math.max(x,w.length)},0)}}).filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s||b.L-a.L});
+ if(!sc.length)return null;var top=sc.filter(function(x){return x.s===sc[0].s});if(top.length>1)return null;return(sc[0].s>=2||sc[0].L>=4)?sc[0].p:null}
+function ext(t,q){t=t.replace(/[’']/g,' ');
+ var has=function(){return[].slice.call(arguments).some(function(x){return t.indexOf(x)>=0})},adm=isAdm(),P,h;
+ /* messages non lus */
+ if(has('message')&&has('non lu','nouveau','recu','unread','en attente')){var n=0;try{n=window.__msgUnread?window.__msgUnread():0}catch(e){}return n>0?'Vous avez <b>'+n+' message'+(n>1?'s':'')+' non lu'+(n>1?'s':'')+'</b>. Ouvrez le menu <b>Plus › Messages</b>.':'Aucun message non lu 👍'}
+ /* conseils */
+ if(has('conseil','que dois-je faire','que faire','priorite','par quoi commencer','recommand','a faire aujourd')){var A=[],L=late(),R=restock(),dep=(S.depots||[]).filter(function(x){return x.st==='demandee'}),nw={};
+  S.ventes.forEach(function(v){if(v.st==='nouvelle')nw[bonOf(v)]=1});var nn=Object.keys(nw).length;
+  if(L.length)A.push('⏰ <b>'+L.length+' paiement'+(L.length>1?'s':'')+' en retard</b> ('+G(L.reduce(function(s,x){return s+x.i.D},0))+') : relancez ces clients.');
+  if(nn)A.push('🛒 <b>'+nn+' commande'+(nn>1?'s':'')+' à valider</b>.');
+  if(dep.length)A.push('🏦 <b>'+dep.length+' dépôt'+(dep.length>1?'s':'')+' bancaire'+(dep.length>1?'s':'')+'</b> en attente de validation.');
+  var out=S.produits.filter(function(p){return p.qte<=0}).length;if(out)A.push('⛔ <b>'+out+' produit'+(out>1?'s':'')+' en rupture</b>.');
+  if(R.length)A.push('📦 <b>'+R.length+' produit'+(R.length>1?'s':'')+' à commander</b> (stock bas et ventes régulières).');
+  var sp=S.produits.filter(function(p){return !(p.pv>0)}).length;if(sp)A.push('🏷️ <b>'+sp+' produit'+(sp>1?'s':'')+' sans prix de vente</b>.');
+  if(adm){var m0=mStart(),X=netOf(m0.a,m0.b);if(X&&X.net<0)A.push('📉 Le <b>bénéfice net du mois est négatif</b> ('+G(X.net)+') : vérifiez les dépenses et les salaires.')}
+  var un=0;try{un=window.__msgUnread?window.__msgUnread():0}catch(e){}if(un)A.push('💬 <b>'+un+' message'+(un>1?'s':'')+' non lu'+(un>1?'s':'')+'</b>.');
+  return A.length?'Voici vos priorités :'+aiLi(A)+pills(['Paiements en retard','Produits à commander','Bilan du jour']):'Rien d’urgent pour le moment 🎉 Tout est à jour.'+pills(['Bilan du jour','Ce mois vs mois dernier'])}
+ /* bénéfice net */
+ if(has('benefice net','resultat net','net du mois','net de la','profit net','net de l','net d hier','net d aujourd')||(/\bnet\b/.test(t)&&has('benefice','resultat'))){
+  if(!adm)return 'Le bénéfice net est réservé à l’administrateur.';P=PP(t);var X=netOf(P.a,P.b);if(!X)return null;var Y=P.pa?netOf(P.pa,P.pb):null,rw=function(l,v){return v?l+' : − '+G(v):null};
+  var L=['Bénéfice des ventes : <b>'+G(X.ben)+'</b>',rw('Dettes clients non payées',X.dnp),rw('Dépenses',X.dep),rw('Salaires',X.sal),rw('Primes et commissions',X.com),rw('Coins utilisés',X.coin),rw('Frais de retrait / transfert',X.fee),rw('Pertes d’inventaire',X.inv)].filter(Boolean);
+  return '<b>Bénéfice net — '+esc(P.l)+'</b> : '+sgn(X.net)+aiLi(L)+(Y?vari(X.net,Y.net,P.pl||'la période précédente'):'')+pills(['Dépenses par catégorie','Comparer les boutiques','Ce mois vs mois dernier'])}
+ /* dépenses : catégories, plus grosse, une catégorie */
+ if(has('depens','charge','frais')&&!has('frais de retrait')){var Pd=PP(t),D=S.depenses.filter(function(x){return inP(x.d,Pd.a,Pd.b)}),sh=matchShop(t);if(sh&&S.boutiques.length)D=D.filter(function(x){return sh.id===''?String(x.bid||'')==='main':String(x.bid||'')===String(sh.id)});
+  var tot=depGnf(D),g=function(x){return x.m*RT()[x.dev||'GNF']};
+  if(has('plus grosse','plus grande','plus elevee','plus importante','maximum','plus chere')){var T3=D.slice().sort(function(a,b){return g(b)-g(a)}).slice(0,3);return T3.length?'Vos plus grosses dépenses — '+esc(Pd.l)+' :'+aiLi(T3.map(function(x){return esc(x.nom||x.cat)+' ('+esc(x.cat||'')+') — <b>'+G(g(x))+'</b> · '+new Date(x.d).toLocaleDateString('fr-FR')})):'Aucune dépense sur '+esc(Pd.l)+'.'}
+  if(has('par categorie','categories','repartition','detail','detaill')){var by={};D.forEach(function(x){var k=(x.cat||'Autres');by[k]=(by[k]||0)+g(x)});var rr=Object.entries(by).sort(function(a,b){return b[1]-a[1]});return rr.length?'<b>Dépenses par catégorie — '+esc(Pd.l)+'</b> : '+G(tot)+aiLi(rr.slice(0,8).map(function(e){return esc(e[0])+' — '+G(e[1])+' ('+Math.round(e[1]/tot*100)+' %)'})):'Aucune dépense sur '+esc(Pd.l)+'.'}
+  var cats={};S.depenses.forEach(function(x){if(x.cat)cats[nrm(x.cat)]=x.cat});var hit=Object.keys(cats).filter(function(k){return k.length>=3&&t.indexOf(k)>=0})[0];
+  if(hit){var Dc=D.filter(function(x){return nrm(x.cat)===hit}),tc=depGnf(Dc);return '<b>'+esc(cats[hit])+' — '+esc(Pd.l)+'</b> : '+sgn(-tc,G(tc))+(Dc.length?aiLi(Dc.slice().sort(function(a,b){return new Date(b.d)-new Date(a.d)}).slice(0,5).map(function(x){return new Date(x.d).toLocaleDateString('fr-FR')+' · '+esc(x.nom||x.cat)+' — '+G(g(x))})):'')}
+  if(sh&&S.boutiques.length)return '<b>Dépenses de '+esc(sh.n)+' — '+esc(Pd.l)+'</b> : '+G(tot)}
+ /* boutiques */
+ if(S.boutiques&&S.boutiques.length&&(has('boutique')||matchShop(t))&&!has('stock','produit','client','retard','doit')){P=PP(t);var one=matchShop(t),Ls=one?[one]:shopList(),rows=Ls.map(function(s){var X=netOf(P.a,P.b,s.id);return X?{n:s.n,X:X}:null}).filter(Boolean);
+  if(rows.length)return '<b>'+(one?esc(one.n):'Comparaison des boutiques')+' — '+esc(P.l)+'</b>'+aiLi(rows.map(function(r){return '<b>'+esc(r.n)+'</b> : ventes '+G(r.X.ca)+' · bénéfice '+G(r.X.ben)+' · dépenses '+G(r.X.dep)+(adm?' · net '+sgn(r.X.net):'')}))+(one?'':pills(['Bénéfice net du mois','Dépenses par catégorie']))}
+ /* salaires et primes */
+ if(has('salaire','prime','commission')&&!has('depense')){if(!adm)return 'Les salaires sont réservés à l’administrateur.';P=PP(t);var W=(S.pmW||[]).filter(function(x){return inP(x.d,P.a,P.b)}),Pr=(S.pmP||[]).filter(function(x){return inP(x.d,P.a,P.b)}),ts=W.reduce(function(s,x){return s+(+x.sal||0)},0),tp=Pr.reduce(function(s,x){return s+(+x.m||0)},0);
+  return '<b>Salaires et primes — '+esc(P.l)+'</b>'+aiLi(['Salaires versés : <b>'+G(ts)+'</b> ('+W.length+' paiement'+(W.length>1?'s':'')+')','Primes et commissions : <b>'+G(tp)+'</b> ('+Pr.length+')'])+(W.length?aiLi(W.slice(0,6).map(function(x){return esc(x.nom||'')+' — '+G(x.sal)})):'')}
+ /* pertes d'inventaire */
+ if(has('perte','manquant','ecart','casse')&&has('inventaire','perte','manquant')){if(!adm)return 'Les pertes d’inventaire sont réservées à l’administrateur.';P=PP(t,false)||{a:new Date(2000,0,1),b:addD(sod(),1),l:'depuis le début'};var tot2=window.__invLoss?window.__invLoss(function(d){return inP(d,P.a,P.b)}):0,ln=[];
+  (S.invs||[]).forEach(function(x){if(!x.ok||!inP(x.d,P.a,P.b))return;(x.l||[]).forEach(function(y){var d=(+y.c||0)-(+y.s||0);if(!d)return;var p=S.produits.find(function(k){return k.id===y.pid});ln.push({n:y.nom||(p&&p.nom)||'',d:d,v:-d*(p?cout(p):0)})})});ln.sort(function(a,b){return Math.abs(b.v)-Math.abs(a.v)});
+  return '<b>Pertes d’inventaire — '+esc(P.l)+'</b> : '+sgn(-tot2,G(tot2))+(ln.length?aiLi(ln.slice(0,6).map(function(z){return esc(z.n)+' : '+(z.d>0?'+':'')+z.d+' ('+G(z.v)+')'})):'<div style="color:var(--mut);margin-top:6px">Aucun écart ajusté sur cette période.</div>')}
+ /* ruptures */
+ if(has('rupture','epuise','plus de stock','en manque')&&!has('commander','racheter','reappro')){var o0=S.produits.filter(function(p){return p.qte<=0}),lw=S.produits.filter(function(p){return p.qte>0&&p.qte<=S.seuil});return (o0.length?'<b>'+o0.length+' produit'+(o0.length>1?'s':'')+' en rupture</b> :'+aiLi(o0.slice(0,10).map(function(p){return esc(p.nom)})):'Aucun produit en rupture 👍')+(lw.length?'<div style="margin-top:8px"><b>'+lw.length+' en stock bas</b> :</div>'+aiLi(lw.slice(0,8).map(function(p){return esc(p.nom)+' — '+f(p.qte)})):'')+pills(['Produits à commander','Stock dormant'])}
+ /* meilleurs clients sur une période */
+ if(has('meilleur client','top client','plus gros client','client qui achete le plus','clients du')&&(P=period(t))){var cm0={};S.ventes.forEach(function(v){if(!inP(v.d,P.a,P.b)||!v.client)return;var e=cm0[v.client]||(cm0[v.client]={t:0,b:{}});e.t+=v.q*v.pu;e.b[bonOf(v)]=1});var c0=Object.entries(cm0).sort(function(x,y){return y[1].t-x[1].t}).slice(0,5);return c0.length?'Meilleurs clients — '+esc(P.l)+' :'+aiLi(c0.map(function(e){return esc(e[0])+' — <b>'+G(e[1].t)+'</b> ('+Object.keys(e[1].b).length+' achat'+(Object.keys(e[1].b).length>1?'s':'')+')'})):'Aucune vente avec client sur '+esc(P.l)+'.'}
+ /* compter */
+ if(has('combien de client','nombre de client','combien de produit','nombre de produit','combien de reference','combien de boutique')){var l2=[];if(has('client'))l2.push('<b>'+S.clients.length+'</b> clients enregistrés');if(has('produit','reference'))l2.push('<b>'+S.produits.length+'</b> produits (références)');if(has('boutique'))l2.push('<b>'+((S.boutiques||[]).length+1)+'</b> points de vente (stock principal + '+(S.boutiques||[]).length+' boutique'+((S.boutiques||[]).length>1?'s':'')+')');return l2.join('<br>')}
+ if(has('stock total','pieces en stock','nombre de pieces','combien de pieces','inventaire total')){var pc=S.produits.reduce(function(s,p){return s+(+p.qte||0)},0),vc=S.produits.reduce(function(s,p){return s+p.qte*cout(p)},0);return 'Stock actuel : <b>'+f(pc)+' pièces</b> sur '+S.produits.length+' produits'+(adm?' · valeur au coût <b>'+G(vc)+'</b>':'')+'.'+pills(['Produits à commander','Stock dormant'])}
+ /* produit : rentable / acheteurs / fiche */
+ var pr=fp(t);
+ if(has('plus rentable','plus de benefice','rapporte le plus','plus rapporte','meilleure marge','plus profitable')&&!pr){if(!adm)return 'Les bénéfices sont réservés à l’administrateur.';P=PP(t,false)||mStart();var m={};S.ventes.forEach(function(v){if(!inP(v.d,P.a,P.b))return;var e=m[v.nom]||(m[v.nom]={q:0,b:0});e.q+=v.q;e.b+=v.q*(v.pu-v.cr)});var rr2=Object.entries(m).sort(function(a,b){return b[1].b-a[1].b}).slice(0,5);return rr2.length?'Produits les plus rentables — '+esc(P.l)+' :'+aiLi(rr2.map(function(e){return esc(e[0])+' — <b>'+G(e[1].b)+'</b> de bénéfice ('+f(e[1].q)+' vendus)'}))+pills(['Meilleurs produits','Stock dormant']):'Aucune vente sur '+esc(P.l)+'.'}
+ if(pr&&has('qui a achete','qui achete','acheteur','clients de','qui prend','qui a pris')){var cm={};S.ventes.forEach(function(v){if(v.pid!==pr.id)return;var k=v.client||'Client comptoir',e=cm[k]||(cm[k]={q:0,t:0,d:0});e.q+=v.q;e.t+=v.q*v.pu;if(+new Date(v.d)>e.d)e.d=+new Date(v.d)});var cl=Object.entries(cm).sort(function(a,b){return b[1].t-a[1].t}).slice(0,6);return cl.length?'Acheteurs de <b>'+esc(pr.nom)+'</b> :'+aiLi(cl.map(function(e){return esc(e[0])+' — '+f(e[1].q)+(e[1].q>1?' unités (':' unité (')+G(e[1].t)+') · dernier achat le '+new Date(e[1].d).toLocaleDateString('fr-FR')})):'Personne n’a encore acheté <b>'+esc(pr.nom)+'</b>.'}
+ if(pr&&has('marge','prix','combien reste','reste','stock','quantite','disponible','combien de','vendu')){var c=cout(pr),mg=pr.pv>0&&c>0?(pr.pv-c)/c*100:null,sold=0,last=0;S.ventes.forEach(function(v){if(v.pid===pr.id){sold+=v.q;if(+new Date(v.d)>last)last=+new Date(v.d)}});
+  return '<b>'+esc(pr.nom)+'</b>'+aiLi(['Stock : <b>'+f(pr.qte)+'</b> '+(pr.qte<=0?'⛔ rupture':pr.qte<=S.seuil?'⚠ stock bas':'✅'),'Prix de vente : <b>'+(pr.pv>0?G(pr.pv):'non fixé')+'</b>'].concat(adm?['Coût de revient : '+G(c)+(mg!==null?' · marge <b>'+String(Math.round(mg*10)/10).replace('.',',')+' %</b>':'')]:[]).concat(['Déjà vendu : '+f(sold)+' unités'+(last?' · '+dAgo(last):'')]))+pills(['Qui a acheté '+pr.nom+' ?'])}
+ /* historique d'un client */
+ var cl2=null;try{cl2=aiClient(t)}catch(e){}
+ if(cl2&&has('derniere vente','dernier achat','derniers achats','dernieres ventes','historique','a achete','achats de')){var nm=nrm(cl2.nom),g2={};S.ventes.forEach(function(v){if(nrm(v.client||'')!==nm)return;var k=bonOf(v),e=g2[k]||(g2[k]={d:v.d,n:0,t:0,items:[]});e.n+=1;e.t+=v.q*v.pu;e.items.push(v.nom+' ×'+v.q)});var bl=Object.values(g2).sort(function(a,b){return new Date(b.d)-new Date(a.d)}).slice(0,5);return bl.length?'Derniers achats de <b>'+esc(cl2.nom)+'</b> :'+aiLi(bl.map(function(e){return new Date(e.d).toLocaleDateString('fr-FR')+' — <b>'+G(e.t)+'</b> · '+esc(e.items.slice(0,3).join(', '))+(e.items.length>3?'…':'')})):esc(cl2.nom)+' n’a encore rien acheté.'}
+ /* chiffre d'affaires de l'année */
+ if(has('annee')&&has('chiffre','vente','vendu','recette','affaire')&&!pr&&!cl2){P=PP(t);var s=sales(P.a,P.b);return '<b>Ventes — '+esc(P.l)+'</b>'+aiLi(['Chiffre d’affaires : <b>'+G(s.ca)+'</b> ('+s.n+' vente'+(s.n>1?'s':'')+')'].concat(canP()?['Bénéfice : <b>'+G(s.bn)+'</b>']:[]))+pills(['Bénéfice net du mois','Ce mois vs mois dernier'])}
+ return null}
 /* ---- routeur ---- */
-aiAnswer=function(q){var t=nrm(q),has=function(){return[].slice.call(arguments).some(function(x){return t.indexOf(x)>=0})},h=null;
+aiAnswer=function(q){var t=nrm(q);try{var xe=ext(t,q);if(xe)return xe}catch(e){console.warn('ext',e)}var has=function(){return[].slice.call(arguments).some(function(x){return t.indexOf(x)>=0})},h=null;
  if(/^(bonjour|salut|bonsoir|hello|coucou)\b/.test(t)||has('bilan','resume du jour','point du jour','situation','tableau de bord','comment va','quoi de neuf','brief'))h=bilan();
  else if(has('compar','par rapport','evolution','progress','vs ')||(/\bmois\b/.test(t)&&has('dernier','precedent')&&has('compar','vs')))h=compare();
  else if(has('en retard','retard de paiement','echeance','echu','impaye en retard','depasse'))h=retards();
@@ -8500,9 +8572,9 @@ aiAnswer=function(q){var t=nrm(q),has=function(){return[].slice.call(arguments).
  return tail.length?r+pills(tail):r};
 function aiProdMatch(t){try{return !!aiProd(t)}catch(e){return false}}
 /* ---- interface ---- */
-var Q=['Bilan du jour','Qui me doit de l’argent ?','Paiements en retard','Produits à commander','Ventes d’hier','Ce mois vs mois dernier','Meilleurs produits','Stock dormant','Clients à relancer','Caisse aujourd’hui','Valeur du stock','Dépenses du mois','Meilleurs clients','Coins des clients'];
+var Q=['Bilan du jour','Qui me doit de l’argent ?','Paiements en retard','Produits à commander','Ventes d’hier','Ce mois vs mois dernier','Meilleurs produits','Stock dormant','Clients à relancer','Caisse aujourd’hui','Valeur du stock','Dépenses du mois','Meilleurs clients','Coins des clients','Que me conseilles-tu ?','Bénéfice net du mois','Dépenses par catégorie','Comparer les boutiques','Quels produits sont en rupture ?'];
 AI_Q.length=0;Q.forEach(function(x){AI_Q.push(x)});
-var IC2={'Bilan du jour':'📋','Qui me doit de l’argent ?':'💳','Paiements en retard':'⏰','Produits à commander':'📦','Ventes d’hier':'🛒','Ce mois vs mois dernier':'📈','Meilleurs produits':'🏆','Stock dormant':'🧊','Clients à relancer':'📞','Caisse aujourd’hui':'💰','Valeur du stock':'🏷️','Dépenses du mois':'📉','Meilleurs clients':'👥','Coins des clients':'🪙'};
+var IC2={'Bilan du jour':'📋','Qui me doit de l’argent ?':'💳','Paiements en retard':'⏰','Produits à commander':'📦','Ventes d’hier':'🛒','Ce mois vs mois dernier':'📈','Meilleurs produits':'🏆','Stock dormant':'🧊','Clients à relancer':'📞','Caisse aujourd’hui':'💰','Valeur du stock':'🏷️','Dépenses du mois':'📉','Meilleurs clients':'👥','Coins des clients':'🪙','Que me conseilles-tu ?':'💡','Bénéfice net du mois':'🏆','Dépenses par catégorie':'🧾','Comparer les boutiques':'🏬','Quels produits sont en rupture ?':'⛔'};
 var css=document.createElement('style');css.id='alfa-v155-css';
 css.textContent='.aiP{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.aiP button{border:1px solid #cfe0ff;background:#eef4ff;color:#145bd7;border-radius:999px;padding:6px 11px;font:600 12.5px var(--hf);cursor:pointer}.aiP button:active{background:#dbe8ff}'
 +'body.alfa.dk .aiP button{background:#14213f;border-color:#22304b;color:#7db2ff}'
@@ -8511,7 +8583,7 @@ css.textContent='.aiP{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.aiP b
 document.head.appendChild(css);
 aiOpen=function(){
  if(!aiHist.length){var h=new Date().getHours(),sal=h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir',nom=(me()&&me().nom)?' '+esc(String(me().nom).split(' ')[0]):'';
-  aiHist.push({r:'a',h:sal+nom+' 👋 Je réponds <b>hors connexion</b> à partir de vos données.<br><span style="color:#6b7a93">Essayez : « ventes d’hier », « paiements en retard », « produits à commander », « ce mois vs mois dernier », ou citez un client ou un produit.</span>'+pills(['Bilan du jour','Paiements en retard','Produits à commander'])})}
+  aiHist.push({r:'a',h:sal+nom+' 👋 Je réponds <b>hors connexion</b> à partir de vos données.<br><span style="color:#6b7a93">Essayez : « que me conseilles-tu ? », « bénéfice net du mois », « dépenses par catégorie », « comparer les boutiques », « salaires du mois », ou citez un client ou un produit.</span>'+pills(['Bilan du jour','Paiements en retard','Produits à commander'])})}
  _open.apply(this,arguments);
  try{document.querySelectorAll('.aiQs button').forEach(function(b,i){var s=b.querySelector('span');if(s&&IC2[Q[i]])s.textContent=IC2[Q[i]]});
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition,row=document.querySelector('.aiIn');
@@ -8863,7 +8935,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261204023359',busy=false;
+var BUILD='20261204025414',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
