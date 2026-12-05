@@ -4094,17 +4094,19 @@ window.dvPdfWa=async function(id){wait('Préparation du devis PDF…');var r;try
  var A=dvApi,x=r.x,blob=new Blob([r.bytes],{type:'application/pdf'}),u=URL.createObjectURL(blob),file=null;try{file=new File([blob],r.name,{type:'application/pdf'})}catch(e){}
  var n=A.waNum(x.tel),msg='Bonjour '+(x.client||'')+', voici votre devis '+A.num(x)+' de '+(S.nom||'Entreprise Démo')+' : total '+G(A.tot(x))+', valable jusqu’au '+dt(A.valid(x))+'. Merci pour votre confiance !';
  var canSh=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
- window.__dvSh=async function(){if(!x.sent){x.sent=new Date().toISOString();save()}try{logA('Devis PDF envoyé — '+A.num(x)+' · '+x.client)}catch(e){}
-  if(canSh){try{await navigator.share({files:[file],title:'Devis '+A.num(x),text:msg});return}catch(e){if(e&&e.name==='AbortError')return}}
-  var a=document.createElement('a');a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove();
-  window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(msg+'\n\n📎 '+r.name),'_blank');
+ var hasN=!!(n&&String(n).length>=8),mark=function(){if(!x.sent){x.sent=new Date().toISOString();save()}try{logA('Devis PDF envoyé — '+A.num(x)+' · '+x.client)}catch(e){}};
+ var dl=function(){var a=document.createElement('a');a.href=u;a.download=r.name;document.body.appendChild(a);a.click();a.remove()};
+ window.__dvShare=async function(){mark();if(canSh){try{await navigator.share({files:[file],title:'Devis '+A.num(x),text:msg});return}catch(e){if(e&&e.name==='AbortError')return}}dl()};
+ window.__dvSh=async function(){if(hasN){mark();dl();window.open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank');try{toast('PDF téléchargé : dans WhatsApp, touchez 📎 › Document pour le joindre')}catch(e){}return}
+  mark();if(canSh){try{await navigator.share({files:[file],title:'Devis '+A.num(x),text:msg});return}catch(e){if(e&&e.name==='AbortError')return}}
+  dl();window.open('https://wa.me/?text='+encodeURIComponent(msg+'\n\n📎 '+r.name),'_blank');
   setTimeout(function(){alert('Le devis PDF a été téléchargé. Dans WhatsApp, touchez 📎 puis « Document » pour le joindre.')},500)};
  openSheet('<div style="text-align:center"><div style="font-size:46px;line-height:1">📄</div><div style="margin:8px 0 2px;font-size:20px;font-weight:800">Devis PDF prêt</div><p style="color:var(--mut);margin:0 0 4px;font-size:13px;word-break:break-all">'+esc(r.name)+' · '+Math.max(1,Math.round(blob.size/1024))+' Ko</p><p style="margin:0 0 14px"><b>'+esc(x.client||'')+'</b>'+(x.tel?' · '+esc(x.tel):'')+' · <b>'+G(A.tot(x))+'</b></p></div>'+
  '<button class="btn" style="width:100%;background:#25d366;color:#fff" onclick="__dvSh()">💬 Envoyer sur WhatsApp</button>'+
- '<a class="btn ghost" style="width:100%;margin-top:8px;display:flex;justify-content:center;text-decoration:none" href="'+u+'" download="'+esc(r.name)+'">⬇ Télécharger le PDF</a>'+
+ (hasN&&canSh?'<button class="btn ghost" style="width:100%;margin-top:8px" onclick="__dvShare()">📤 Partager le PDF (choisir un autre contact)</button>':'')+'<a class="btn ghost" style="width:100%;margin-top:8px;display:flex;justify-content:center;text-decoration:none" href="'+u+'" download="'+esc(r.name)+'">⬇ Télécharger le PDF</a>'+
  '<a class="btn ghost" style="width:100%;margin-top:8px;display:flex;justify-content:center;text-decoration:none" href="'+u+'" target="_blank" rel="noopener">👁 Voir le PDF</a>'+
  '<button class="btn ghost" style="width:100%;margin-top:8px" onclick="dvOpen('+id+')">‹ Retour au devis</button>'+
- '<p style="color:var(--mut);font-size:12px;text-align:center;margin-top:10px">'+(canSh?'Choisissez WhatsApp puis le contact '+(x.tel?'('+esc(x.tel)+')':'')+'.':'Le PDF sera téléchargé et WhatsApp s’ouvrira : joignez-le avec 📎 › Document.')+'</p>')};
+ '<p style="color:var(--mut);font-size:12px;text-align:center;margin-top:10px">'+(hasN?'WhatsApp s’ouvre directement sur le '+esc(x.tel||n)+' avec le message prêt. Le PDF est téléchargé : joignez-le avec 📎 › Document.':(canSh?'Choisissez WhatsApp puis le contact.':'Le PDF sera téléchargé et WhatsApp s’ouvrira : joignez-le avec 📎 › Document.'))+'</p>')};
 })();
 </script>
 <script id="alfa-v92-comptes">
@@ -8936,7 +8938,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261204032652',busy=false;
+var BUILD='20261205225923',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
