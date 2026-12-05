@@ -4102,11 +4102,26 @@ window.dvPdfWa=async function(id){wait('Préparation du devis PDF…');var r;try
   dl();window.open('https://wa.me/?text='+encodeURIComponent(msg+'\n\n📎 '+r.name),'_blank');
   setTimeout(function(){alert('Le devis PDF a été téléchargé. Dans WhatsApp, touchez 📎 puis « Document » pour le joindre.')},500)};
  openSheet('<div style="text-align:center"><div style="font-size:46px;line-height:1">📄</div><div style="margin:8px 0 2px;font-size:20px;font-weight:800">Devis PDF prêt</div><p style="color:var(--mut);margin:0 0 4px;font-size:13px;word-break:break-all">'+esc(r.name)+' · '+Math.max(1,Math.round(blob.size/1024))+' Ko</p><p style="margin:0 0 14px"><b>'+esc(x.client||'')+'</b>'+(x.tel?' · '+esc(x.tel):'')+' · <b>'+G(A.tot(x))+'</b></p></div>'+
- '<button class="btn" style="width:100%;background:#25d366;color:#fff" onclick="__dvSh()">💬 Envoyer sur WhatsApp</button>'+
+ '<div id="dvAuto"></div>'+'<button class="btn" style="width:100%;background:#25d366;color:#fff" onclick="__dvSh()">💬 Envoyer sur WhatsApp</button>'+
  (hasN&&canSh?'<button class="btn ghost" style="width:100%;margin-top:8px" onclick="__dvShare()">📤 Partager le PDF (choisir un autre contact)</button>':'')+'<a class="btn ghost" style="width:100%;margin-top:8px;display:flex;justify-content:center;text-decoration:none" href="'+u+'" download="'+esc(r.name)+'">⬇ Télécharger le PDF</a>'+
  '<a class="btn ghost" style="width:100%;margin-top:8px;display:flex;justify-content:center;text-decoration:none" href="'+u+'" target="_blank" rel="noopener">👁 Voir le PDF</a>'+
  '<button class="btn ghost" style="width:100%;margin-top:8px" onclick="dvOpen('+id+')">‹ Retour au devis</button>'+
- '<p style="color:var(--mut);font-size:12px;text-align:center;margin-top:10px">'+(hasN?'WhatsApp s’ouvre directement sur le '+esc(x.tel||n)+' avec le message prêt. Le PDF est téléchargé : joignez-le avec 📎 › Document.':(canSh?'Choisissez WhatsApp puis le contact.':'Le PDF sera téléchargé et WhatsApp s’ouvrira : joignez-le avec 📎 › Document.'))+'</p>')};
+ '<p style="color:var(--mut);font-size:12px;text-align:center;margin-top:10px">'+(hasN?'WhatsApp s’ouvre directement sur le '+esc(x.tel||n)+' avec le message prêt. Le PDF est téléchargé : joignez-le avec 📎 › Document.':(canSh?'Choisissez WhatsApp puis le contact.':'Le PDF sera téléchargé et WhatsApp s’ouvrira : joignez-le avec 📎 › Document.'))+'</p>');
+ /* envoi automatique (WhatsApp Business) : bouton affiché seulement si le serveur est configuré */
+ (function(){var FN='https://fuxxdufediqhseclksxd.supabase.co/functions/v1/send-whatsapp-doc';
+  if(!hasN||!window.__sync)return;
+  var call=async function(body){var t=await __sync.token();var rs=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});var j={};try{j=await rs.json()}catch(e){}j.__s=rs.status;return j};
+  call({action:'ping'}).then(function(j){var h=document.getElementById('dvAuto');if(!h||!j||!j.ready)return;
+   h.innerHTML='<button id="dvAutoB" class="btn" style="width:100%;background:#0b7a3b;color:#fff;margin-bottom:8px">🚀 Envoi automatique du PDF</button>';
+   document.getElementById('dvAutoB').onclick=async function(){var b=this;b.disabled=true;b.textContent='Envoi en cours…';
+    try{var u8=new Uint8Array(r.bytes),bin='';for(var i=0;i<u8.length;i+=8192)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));
+     var res=await call({action:'send',to:n,filename:r.name,pdf_b64:btoa(bin),text:msg,tpl_params:[x.client||'client',String(A.num(x)),G(A.tot(x))]});
+     if(res&&res.ok){mark();b.textContent='✅ PDF envoyé à '+(x.tel||n);try{toast('PDF envoyé sur WhatsApp')}catch(e){}return}
+     var m=res.error==='rate_limit'?'Trop d’envois, réessayez plus tard.':res.error==='auth'?'Connexion cloud requise (touchez ☁ puis « Se connecter »).':res.need_template?'Le client n’a pas écrit depuis 24 h : un modèle de message approuvé est nécessaire.':'Échec de l’envoi'+(res.detail?' : '+res.detail:'')+'.';
+     b.disabled=false;b.textContent='🚀 Réessayer l’envoi automatique';alert(m+'\nVous pouvez utiliser « Envoyer sur WhatsApp » ci-dessous.')
+    }catch(e){b.disabled=false;b.textContent='🚀 Réessayer l’envoi automatique';alert('Échec de l’envoi : '+(e&&e.message||e)+'\nUtilisez « Envoyer sur WhatsApp » ci-dessous.')}}
+  }).catch(function(){})})();
+};
 })();
 </script>
 <script id="alfa-v92-comptes">
@@ -8938,7 +8953,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261205225923',busy=false;
+var BUILD='20261205231356',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
