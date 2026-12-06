@@ -8918,7 +8918,7 @@ window.newCmd=function(){var r=_nc.apply(this,arguments);
  try{var q=$$('cq');if(q&&!$$('cnpB')){
   q.insertAdjacentHTML('beforebegin','<button id="cnpB" type="button" class="btn ghost" style="width:100%;margin:0 0 8px" onclick="cmdNpToggle()">➕ Nouveau produit</button>'+
   '<div id="cnpF" style="display:none;background:#f3f7ff;border:1px solid #cfe0ff;border-radius:14px;padding:10px;margin:0 0 10px">'+
-  '<label>Nom du produit</label><input id="cnpN" placeholder="Ex : Câble 2,5 mm²">'+
+  '<label>Nom du produit</label><input id="cnpN" placeholder="Ex : Tube inox">'+
   '<div class="row"><div><label>Catégorie</label><input id="cnpC" list="catOptions" placeholder="Autres"></div><div><label>Quantité commandée</label><input id="cnpQ" type="number" inputmode="numeric" value="1"></div></div>'+
   '<div class="row"><div><label>Prix d’achat (USD)</label><input id="cnpA" type="number" step="any" inputmode="decimal"></div><div><label>Prix de vente ('+CUR()+')</label><input id="cnpV" type="number" step="any" inputmode="decimal"></div></div>'+
   '<button type="button" class="btn gold" style="width:100%;margin-top:8px" onclick="cmdNpCreate()">Créer et ajouter à la commande</button></div>')}}catch(e){console.error(e)}
@@ -8981,7 +8981,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261206023913',busy=false;
+var BUILD='20261206024259',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
