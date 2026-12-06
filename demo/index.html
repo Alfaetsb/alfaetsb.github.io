@@ -8897,6 +8897,34 @@ if(typeof _sv==='function')window.clSave=clSave=function(id){try{var T=window.CL
 document.addEventListener('input',function(ev){if(ev.target&&ev.target.id==='e2'&&window.clCalc){try{window.clCalc()}catch(e){}}});
 }catch(e){console.error('v161',e)}})();
 </script>
+<script id="alfa-v186-cmdnewprod">
+/* v186 — « ➕ Nouveau produit » directement dans « Nouvelle commande » */
+(function(){
+var _nc=window.newCmd;if(typeof _nc!=='function')return;
+function $$(i){return document.getElementById(i)}
+window.cmdNpToggle=function(){var f=$$('cnpF');if(!f)return;var open=f.style.display!=='none';f.style.display=open?'none':'block';
+ if(!open){var q=$$('cq');if(q&&q.value.trim()&&!$$('cnpN').value)$$('cnpN').value=q.value.trim();setTimeout(function(){try{$$('cnpN').focus()}catch(e){}},50)}};
+window.cmdNpCreate=function(){
+ var nom=($$('cnpN').value||'').trim();if(!nom){alert('Entrez le nom du produit.');return}
+ if(S.produits.some(function(p){return (p.nom||'').trim().toLowerCase()===nom.toLowerCase()})&&!confirm('Un produit « '+nom+' » existe déjà. Créer quand même un nouveau produit ?'))return;
+ var pa=Math.max(0,+$$('cnpA').value||0),pv=Math.max(0,Math.round(fromD(+$$('cnpV').value||0))),qte=Math.max(1,+$$('cnpQ').value||1);
+ var id=Date.now();while(S.produits.some(function(p){return p.id===id}))id++;
+ S.produits.push({id:id,nom:nom,sku:'AETS-'+String(id).slice(-6),categorie:($$('cnpC').value||'').trim()||'Autres',qte:0,qa:0,pa:pa,pv:pv,pg:0,qg:0,img:''});
+ cmd.lignes.push({pid:id,q:qte,pa:pa||''});save();
+ ['cnpN','cnpA','cnpV','cnpC'].forEach(function(k){$$(k).value=''});$$('cnpQ').value='1';$$('cnpF').style.display='none';$$('cq').value='';
+ renderCmdPick();renderCmdLines();if(typeof updCmd==='function')updCmd();
+ try{toast('Produit « '+nom+' » créé et ajouté à la commande')}catch(e){}};
+window.newCmd=function(){var r=_nc.apply(this,arguments);
+ try{var q=$$('cq');if(q&&!$$('cnpB')){
+  q.insertAdjacentHTML('beforebegin','<button id="cnpB" type="button" class="btn ghost" style="width:100%;margin:0 0 8px" onclick="cmdNpToggle()">➕ Nouveau produit</button>'+
+  '<div id="cnpF" style="display:none;background:#f3f7ff;border:1px solid #cfe0ff;border-radius:14px;padding:10px;margin:0 0 10px">'+
+  '<label>Nom du produit</label><input id="cnpN" placeholder="Ex : Câble 2,5 mm²">'+
+  '<div class="row"><div><label>Catégorie</label><input id="cnpC" list="catOptions" placeholder="Autres"></div><div><label>Quantité commandée</label><input id="cnpQ" type="number" inputmode="numeric" value="1"></div></div>'+
+  '<div class="row"><div><label>Prix d’achat (USD)</label><input id="cnpA" type="number" step="any" inputmode="decimal"></div><div><label>Prix de vente ('+CUR()+')</label><input id="cnpV" type="number" step="any" inputmode="decimal"></div></div>'+
+  '<button type="button" class="btn gold" style="width:100%;margin-top:8px" onclick="cmdNpCreate()">Créer et ajouter à la commande</button></div>')}}catch(e){console.error(e)}
+ return r};
+})();
+</script>
 <script id="alfa-v151-i18n">
 (function(){
 var L=(function(){try{return localStorage.getItem('alfa-lang')||'fr'}catch(e){return 'fr'}})();
@@ -8953,7 +8981,7 @@ var _m=moreMenu;moreMenu=function(){var r=_m.apply(this,arguments);try{var b=doc
 <script id="alfa-v148-upd">
 /* v148 — mise à jour automatique : détecte une nouvelle version publiée et recharge l'application */
 (function(){
-var BUILD='20261205231356',busy=false;
+var BUILD='20261206023913',busy=false;
 function ban(){if(document.getElementById('updB'))return;var b=document.createElement('div');b.id='updB';b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:100000;background:#0a1f4d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px #0006';b.innerHTML='<span style="flex:1">Nouvelle version disponible</span><button style="border:0;border-radius:10px;padding:9px 14px;background:#fff;color:#0a1f4d;font:700 14px system-ui,sans-serif" onclick="location.reload()">Mettre à jour</button>';(document.body||document.documentElement).appendChild(b)}
 function go(){var a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName),sheet=document.querySelector('#sheet.open,.sheet.open');if(typing||sheet){ban();return}location.reload()}
 function check(){if(busy||document.hidden||navigator.onLine===false)return;busy=true;
