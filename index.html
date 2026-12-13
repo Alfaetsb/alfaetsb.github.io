@@ -288,6 +288,19 @@ html[data-theme=dark] .thm{border-color:#d4a01788;background:#d4a01722;color:#f3
 html[data-theme=dark] .thm .sun{display:block}html[data-theme=dark] .thm .moon{display:none}
 @media(min-width:861px){.thm{margin-left:6px}}
 body,.top{transition:background-color .25s,color .25s}
+html,body{overflow-x:clip;max-width:100%}
+@media(max-width:860px){
+.top .w{gap:8px}
+.top .brand{min-width:0;flex:0 1 auto;gap:8px}
+.top .brand img{width:38px;height:38px}
+.top .brand b{font-size:17px;white-space:nowrap}
+.thm{width:38px;height:38px;margin-left:auto}
+.thm svg{width:20px;height:20px}
+.menuBtn{padding:4px;margin-left:0}
+.team{padding:8px 12px!important}
+}
+@media(max-width:480px){.hero .cta .btn{font-size:14.5px;padding-left:14px;padding-right:14px;white-space:nowrap;justify-content:center}.hero .cta{gap:10px}}
+@media(max-width:380px){.top .brand b{font-size:15px}.top .brand img{width:34px;height:34px}.team{padding:7px 9px!important}.thm{width:34px;height:34px}}
 </style>
 <script id="alfa-thm-js">(function(){
 var KEY='alfa-theme',st=document.getElementById('alfa-theme');
